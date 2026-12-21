@@ -8,6 +8,30 @@ async function fillBrief(page: Page) {
   await page.getByLabel('Required experience').fill('3 years')
 }
 
+test('a brief can be created and edited without uploading a resume', async ({ page, baseURL }) => {
+  await page.route('**/*', route => new URL(route.request().url()).origin === baseURL ? route.continue() : route.abort())
+  await page.goto('/')
+  await fillBrief(page)
+  const save = page.getByRole('button', { name: 'Save meeting' })
+  const resume = page.getByRole('textbox', { name: /^Resume/ })
+  const role = page.getByLabel('Job role')
+  await role.clear()
+  await save.click()
+  await expect(role).toBeFocused()
+  await expect(save).toBeVisible()
+  await role.fill('Data engineer')
+  await expect(resume).toHaveValue('')
+  await save.click()
+  await expect(save).toBeHidden()
+  await page.getByText('Meeting brief', { exact: false }).first().click()
+  await page.getByRole('button', { name: 'Edit', exact: true }).click()
+  await expect(resume).toHaveValue('')
+  await role.fill('Platform engineer')
+  await save.click()
+  await expect(save).toBeHidden()
+  await expect(page.getByText('Platform engineer', { exact: true }).first()).toBeVisible()
+})
+
 test('prepare, review, edit, activate, hide, end and delete a private brief', async ({ page, baseURL }) => {
   const external: string[] = []
   await page.route('**/*', route => {
