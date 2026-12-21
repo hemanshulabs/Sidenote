@@ -6,6 +6,10 @@ test('Groq requires consent, uses all saved keys in order and falls back locally
     const source = { pid: 10, kind: 'zoom', stamp: 'fixture' }
     let phase = 'idle'
     let question: string | null = null
+    // Simulated rejections per question, standing in for the backend trying
+    // the ordered slots and stopping at the first key that works.
+    const rejected: Record<string, number[]> = { 'SQL?': [], 'Caching?': [1], 'Other?': [1, 3, 5] }
+    const attempts: string[] = []
     window.addEventListener('next-question', event => {
       question = (event as CustomEvent<string>).detail
     })
@@ -31,11 +35,19 @@ test('Groq requires consent, uses all saved keys in order and falls back locally
           if (cmd === 'audio_status') return { phase, level: phase === 'live' ? 25 : 0, question, speech: true, source: phase === 'idle' ? null : source, error: null }
           if (cmd === 'cloud_answer') {
             document.documentElement.dataset.cloudCalls = String(++calls)
-            if (calls > 1 || !args.consent || args.slots?.join() !== '1,3,5' ||
-              JSON.stringify(args.prompt) !== JSON.stringify({ question: 'SQL?', candidateFacts: ['Built SQL reports.'] })) throw Error('synthetic')
-            return 'Synthetic suggestion.'
+            const prompt = args.prompt as { question?: string }
+            const name = prompt?.question ?? ''
+            const failures = rejected[name]
+            if (!args.consent || args.slots?.join() !== '1,3,5' || !failures ||
+              JSON.stringify(args.prompt) !== JSON.stringify({ question: name, candidateFacts: name === 'SQL?' ? ['Built SQL reports.'] : [] })) throw Error('synthetic')
+            for (const slot of args.slots) {
+              attempts.push(`${name}#${slot}`)
+              document.documentElement.dataset.cloudAttempts = attempts.join()
+              if (!failures.includes(slot)) return `Suggestion for ${name}`
+            }
+            throw Error('synthetic')
           }
-          if (cmd === 'generate_answer') throw Error('synthetic')
+          if (cmd === 'generate_answer') return 'Local suggestion.'
           return null
         },
       },
@@ -70,9 +82,14 @@ test('Groq requires consent, uses all saved keys in order and falls back locally
   await expect(button('Edit question')).toHaveCount(0)
   await expect(button('Edit answer')).toHaveCount(0)
   await expect(page.locator('html')).not.toHaveAttribute('data-cloud-calls')
-  for (const next of ['SQL?', 'Other?']) {
+  for (const [next, answer, tried] of [
+    ['SQL?', 'Suggestion for SQL?', 'SQL?#1'],
+    ['Caching?', 'Suggestion for Caching?', 'SQL?#1,Caching?#1,Caching?#3'],
+    ['Other?', 'Local suggestion.', 'SQL?#1,Caching?#1,Caching?#3,Other?#1,Other?#3,Other?#5'],
+  ] as const) {
     await page.evaluate(value => window.dispatchEvent(new CustomEvent('next-question', { detail: value })), next)
-    await expect(page.getByText(next === 'SQL?' ? 'Synthetic suggestion.' : 'Resume only')).toBeVisible()
+    await expect(page.getByText(answer)).toBeVisible()
+    await expect(page.locator('html')).toHaveAttribute('data-cloud-attempts', tried)
   }
-  await expect(page.locator('html')).toHaveAttribute('data-cloud-calls', '2')
+  await expect(page.locator('html')).toHaveAttribute('data-cloud-calls', '3')
 })
