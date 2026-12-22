@@ -65,7 +65,10 @@ async function flushPreferences() {
 
 export async function initializePreferences(appearance: Appearance) {
   if (preferences) {
-    preferences.appearance = appearance
+    // Preferences loaded from SQLite already have a row. Persist the merged
+    // appearance instead of mutating only the in-memory copy.
+    preferences = { ...preferences, appearance }
+    await persist({ kind: 'preferences', value: preferences })
     return
   }
   const initial: Preferences = {

@@ -126,6 +126,9 @@ jobs:
           for file in "${files[@]}"; do
             (cd "$(dirname "$file")" && sha256sum "$(basename "$file")" > "$(basename "$file").sha256")
           done
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
       - name: Wait for GitHub release and attach installers
         env:
           GH_TOKEN: ${{ github.token }}
@@ -133,12 +136,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for _ in $(seq 1 90); do
-            if gh release view "$RELEASE_TAG" --repo "${GITHUB_REPOSITORY}" --json isDraft --jq '.isDraft' 2>/dev/null | grep -qx 'false'; then
-              break
-            fi
-            sleep 20
-          done
-          gh release view "$RELEASE_TAG" --repo "${GITHUB_REPOSITORY}" >/dev/null
+          node scripts/wait-for-release.mjs "$RELEASE_TAG"
           mapfile -t files < <(find release-assets -type f -print | sort)
           gh release upload "$RELEASE_TAG" "${files[@]}" --repo "${GITHUB_REPOSITORY}" --clobber

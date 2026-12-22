@@ -37,8 +37,13 @@ test('Groq requires consent, uses all saved keys in order and falls back locally
             document.documentElement.dataset.cloudCalls = String(++calls)
             const prompt = args.prompt as { question?: string }
             const name = prompt?.question ?? ''
+            if (!args.consent || args.slots?.join() !== '1,3,5') throw Error('synthetic')
+            if (calls === 1) {
+              if (!name.startsWith('Tell me about your background')) throw Error('synthetic')
+              return 'Cloud opening.'
+            }
             const failures = rejected[name]
-            if (!args.consent || args.slots?.join() !== '1,3,5' || !failures ||
+            if (!failures ||
               JSON.stringify(args.prompt) !== JSON.stringify({ question: name, candidateFacts: name === 'SQL?' ? ['Built SQL reports.'] : [] })) throw Error('synthetic')
             for (const slot of args.slots) {
               attempts.push(`${name}#${slot}`)
@@ -81,7 +86,9 @@ test('Groq requires consent, uses all saved keys in order and falls back locally
   await expect(button('Reading settings')).toHaveCount(0)
   await expect(button('Edit question')).toHaveCount(0)
   await expect(button('Edit answer')).toHaveCount(0)
-  await expect(page.locator('html')).not.toHaveAttribute('data-cloud-calls')
+  await expect(page.getByText('Cloud opening.')).toBeVisible()
+  await expect(page.locator('.overlay-ai-status')).toHaveText('Groq draft')
+  await expect(page.locator('html')).toHaveAttribute('data-cloud-calls', '1')
   for (const [next, answer, tried] of [
     ['SQL?', 'Suggestion for SQL?', 'SQL?#1'],
     ['Caching?', 'Suggestion for Caching?', 'SQL?#1,Caching?#1,Caching?#3'],
@@ -91,5 +98,5 @@ test('Groq requires consent, uses all saved keys in order and falls back locally
     await expect(page.getByText(answer)).toBeVisible()
     await expect(page.locator('html')).toHaveAttribute('data-cloud-attempts', tried)
   }
-  await expect(page.locator('html')).toHaveAttribute('data-cloud-calls', '3')
+  await expect(page.locator('html')).toHaveAttribute('data-cloud-calls', '4')
 })

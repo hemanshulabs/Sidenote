@@ -52,12 +52,16 @@ jobs:
       - name: Test verified download script
         shell: powershell
         run: ./scripts/test-verified-download.ps1
+      - name: Test release notes generation
+        run: node --test scripts/release-notes.test.mjs
       - name: Verify local English recognition with synthetic speech
         shell: powershell
         run: |
           & ./scripts/setup-speech.ps1
           & ./scripts/test-speech.ps1
       - run: npm run check
+      - name: Test release wait
+        run: node --test scripts/wait-for-release.test.mjs
       - run: npm run test:e2e
       - run: npm run check:rust
       - name: Verify local answer model and speech pipeline
@@ -123,6 +127,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -164,9 +169,7 @@ jobs:
           - A focused live overlay with capture, hide/show, and End controls; question and answer editing and appearance controls are no longer inside the overlay. Its size adapts to the available display area and its hidden state collapses to a compact bar.
           - An updated Preferences preview that reflects the selected overlay appearance and answer layout before a session.
 
-          **Upgrading from 0.5.0**
-
-          Existing v0.5.0 installs can update in-app from About or Notifications after confirmation, or download and run the Windows setup file below.
+          __UPGRADE__
 
           Sidenote for Windows x64 prepares interview sessions from a resume and job details. It transcribes selected application audio in English and suggests answers in a customizable overlay.
 
@@ -180,4 +183,5 @@ jobs:
 
           Automated tests use synthetic speech and simulated cloud responses. Live Groq fallback and Google Meet screen sharing have not been independently verified. Check visibility with another participant using sample content before sharing. Zoom support is deferred. macOS (.dmg) and Linux (.AppImage, .deb) installers are attached alongside the Windows setup when platform builds finish; verify SHA-256 checksums before opening.
           NOTES
+          node ../scripts/release-notes.mjs "$RUNNER_TEMP/notes.md"
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Sidenote $GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" *.exe *.sha256 *.sig latest.json

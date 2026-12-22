@@ -196,12 +196,15 @@ fn load(db: &mut Connection) -> Result<Workspace> {
     })
 }
 
+fn valid_meeting_id(id: &str) -> bool {
+    id.len() == 36 && id.bytes().all(|b| b.is_ascii_hexdigit() || b == b'-')
+}
+
 fn write(db: &mut Connection, change: Change) -> Result<()> {
     let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let affected = match change {
         Change::Prepare { id, brief, profile } => {
-            if id.len() != 36
-                || !id.bytes().all(|b| b.is_ascii_hexdigit() || b == b'-')
+            if !valid_meeting_id(&id)
                 || brief.role.trim().is_empty()
                 || brief.resume.trim().is_empty()
                 || serde_json::to_vec(&brief)?.len() > 500_000
@@ -216,11 +219,21 @@ fn write(db: &mut Connection, change: Change) -> Result<()> {
                 ON CONFLICT(meeting_id) DO UPDATE SET version=excluded.version, profile=excluded.profile",
                 params![id,seal(&profile)?])?
         }
-        Change::Finish { id } => tx.execute(
-            "UPDATE meetings SET ended_at=unixepoch(), updated_at=unixepoch() WHERE id=?1",
-            [id],
-        )?,
-        Change::Delete { id } => tx.execute("DELETE FROM meetings WHERE id=?1", [id])?,
+        Change::Finish { id } => {
+            if !valid_meeting_id(&id) {
+                return Err(ERROR.into());
+            }
+            tx.execute(
+                "UPDATE meetings SET ended_at=unixepoch(), updated_at=unixepoch() WHERE id=?1",
+                [id],
+            )?
+        }
+        Change::Delete { id } => {
+            if !valid_meeting_id(&id) {
+                return Err(ERROR.into());
+            }
+            tx.execute("DELETE FROM meetings WHERE id=?1", [id])?
+        }
         Change::Preferences { value } => {
             if !matches!(value.theme.as_str(), "light" | "dark")
                 || !matches!(value.tab.as_str(), "today" | "past")
@@ -378,5 +391,18 @@ mod tests {
         assert!(write(&mut db, sample("Rollback")).is_err());
         assert!(load(&mut db).unwrap().meetings.is_empty());
         assert!(decode::<Brief>(vec![1, 2, 3]).is_err());
+    }
+
+    #[test]
+    fn rejects_malformed_ids_for_finish_and_delete() {
+        let mut db = open(Path::new(":memory:")).unwrap();
+        write(&mut db, sample("Keep me")).unwrap();
+        for id in ["not-a-uuid", "00000000-0000-4000-8000-00000000000z"] {
+            assert!(write(&mut db, Change::Finish { id: id.into() }).is_err());
+            assert!(write(&mut db, Change::Delete { id: id.into() }).is_err());
+        }
+        let data = load(&mut db).unwrap();
+        assert_eq!(data.meetings.len(), 1);
+        assert!(!data.meetings[0].ended);
     }
 }
