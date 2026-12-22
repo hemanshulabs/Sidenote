@@ -44,7 +44,8 @@ export function Overlay({ meeting, title, onEnd }: OverlayProps) {
   const content = useRef<HTMLDivElement>(null)
   const collapsed = hidden || ending
   const question = detected || openingQuestion(meeting)
-  const slots = question === openingQuestion(meeting) ? undefined : meeting.cloudSlots
+  // The provider chosen at activation answers the opening prompt too.
+  const slots = meeting.cloudSlots
   const generated = useLocalAnswer(
     meeting,
     question,
