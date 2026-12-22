@@ -5,7 +5,7 @@ use std::{
     path::PathBuf,
     process::{Command, Stdio},
     sync::{
-        mpsc::{sync_channel, SyncSender},
+        mpsc::{sync_channel, Receiver, SyncSender},
         Arc,
     },
     thread,
@@ -183,25 +183,19 @@ impl Segment {
     }
 }
 
-/// Applies one recognition result to the live status. Returns false when the
-/// worker should stop.
-fn accept(status: &mut super::Status, result: Option<&str>) -> bool {
+/// Applies one recognition result to the live status. A failed recognition is
+/// transient, so it is left alone and the worker keeps listening.
+fn accept(status: &mut super::Status, result: Option<&str>) {
     match result {
         Some(text) if question(text) => {
             status.question = Some(text.chars().take(800).collect());
-            true
         }
         Some(_) => {
             // The speaker moved on: keeping the old question would make the
             // overlay answer something no longer being asked.
             status.question = None;
-            true
         }
-        None => {
-            status.speech = false;
-            status.question = None;
-            false
-        }
+        None => {}
     }
 }
 
@@ -210,29 +204,54 @@ pub(super) struct Speech {
     tx: SyncSender<Vec<i16>>,
 }
 
+/// The worker recognises one segment at a time and the channel holds one more,
+/// so a busy recognition never blocks the audio thread. When both slots are
+/// full the newest segment is dropped instead of growing memory without bound.
+const QUEUE: usize = 1;
+
+fn enqueue(tx: &SyncSender<Vec<i16>>, samples: Vec<i16>) -> bool {
+    tx.try_send(samples).is_ok()
+}
+
+/// Reads segments until the sender closes, the capture stops, or the signal
+/// disconnects. A failed recognition is transient: the worker keeps listening,
+/// so the next utterance can still be recognised without restarting capture.
+fn worker(
+    rx: Receiver<Vec<i16>>,
+    mut recognize: impl FnMut(&[i16]) -> Option<String>,
+    signal: &Signal,
+) {
+    while let Ok(samples) = rx.recv() {
+        if signal.permitted() != Ok(true) {
+            break;
+        }
+        let result = recognize(&samples);
+        if signal.permitted() != Ok(true) {
+            break;
+        }
+        let mut status = signal.status.lock().unwrap();
+        if status.phase != "live" {
+            break;
+        }
+        // A timeout, launch failure or cancellation is transient: keep listening
+        // instead of disabling speech for the rest of the session.
+        accept(&mut status, result.as_deref());
+    }
+}
+
 impl Speech {
     pub(super) fn start(signal: Arc<Signal>) -> Option<Self> {
         runtime()?;
-        let (tx, rx) = sync_channel::<Vec<i16>>(1);
+        let (tx, rx) = sync_channel::<Vec<i16>>(QUEUE);
+        let worker_signal = signal.clone();
         thread::Builder::new()
             .name("local-speech".into())
             .spawn(move || {
-                while let Ok(samples) = rx.recv() {
-                    if signal.permitted() != Ok(true) {
-                        break;
-                    }
-                    let result = recognize(&samples, &signal);
-                    if signal.permitted() != Ok(true) {
-                        break;
-                    }
-                    let mut status = signal.status.lock().unwrap();
-                    if status.phase != "live" {
-                        break;
-                    }
-                    if !accept(&mut status, result.as_deref()) {
-                        break;
-                    }
-                }
+                worker(
+                    rx,
+                    |samples| recognize(samples, &worker_signal),
+                    &worker_signal,
+                )
             })
             .ok()?;
         Some(Self {
@@ -244,7 +263,7 @@ impl Speech {
     pub(super) fn feed(&mut self, data: &[u8]) {
         for frame in data.as_chunks::<8>().0 {
             if let Some(samples) = self.segment.push(frame) {
-                let _ = self.tx.try_send(samples);
+                enqueue(&self.tx, samples);
             }
         }
     }
@@ -253,6 +272,53 @@ impl Speech {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn live_signal() -> Signal {
+        let signal = Signal {
+            cancel: false.into(),
+            heartbeat: std::sync::Mutex::new(Instant::now()),
+            status: std::sync::Mutex::new(super::super::Status::new("live", None)),
+        };
+        signal.status.lock().unwrap().speech = true;
+        signal
+    }
+
+    #[test]
+    fn worker_recovers_after_a_failed_recognition() {
+        let (tx, rx) = sync_channel(2);
+        let signal = Arc::new(live_signal());
+        let worker_signal = signal.clone();
+        let handle = thread::spawn(move || {
+            worker(
+                rx,
+                |samples| {
+                    if samples.first() == Some(&0) {
+                        None
+                    } else {
+                        Some("What is a database?".into())
+                    }
+                },
+                &worker_signal,
+            )
+        });
+        tx.send(vec![0]).unwrap();
+        tx.send(vec![1]).unwrap();
+        drop(tx);
+        handle.join().unwrap();
+        let status = signal.status.lock().unwrap();
+        assert!(status.speech, "a transient failure must not disable speech");
+        assert_eq!(status.question.as_deref(), Some("What is a database?"));
+    }
+
+    #[test]
+    fn a_full_queue_keeps_the_waiting_segment_and_drops_the_newest() {
+        let (tx, rx) = sync_channel(1);
+        assert!(enqueue(&tx, vec![1]));
+        assert!(!enqueue(&tx, vec![2]));
+        assert_eq!(rx.recv().unwrap(), vec![1]);
+        assert!(enqueue(&tx, vec![3]));
+    }
+
     #[test]
     #[ignore = "requires local speech and answer runtimes and Windows speech synthesis"]
     fn synthetic_pipeline() {
@@ -325,15 +391,17 @@ mod tests {
         status.question = Some("What is a database?".into());
         status.speech = true;
 
-        assert!(accept(&mut status, Some("Thank you for joining.")));
+        accept(&mut status, Some("Thank you for joining."));
         assert_eq!(status.question, None);
 
-        assert!(accept(&mut status, Some("What is an index?")));
+        accept(&mut status, Some("What is an index?"));
         assert_eq!(status.question.as_deref(), Some("What is an index?"));
 
-        assert!(!accept(&mut status, None));
-        assert_eq!(status.question, None);
-        assert!(!status.speech);
+        // A failed recognition is transient: the old question and speech state
+        // stay put so the worker can try the next utterance.
+        accept(&mut status, None);
+        assert_eq!(status.question.as_deref(), Some("What is an index?"));
+        assert!(status.speech);
     }
 
     #[test]

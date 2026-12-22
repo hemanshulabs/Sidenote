@@ -36,7 +36,7 @@ export async function enterOverlay() {
   async function restore() {
     closing = true
     // Attempt every cleanup step even if a display has been disconnected.
-    const results = await Promise.allSettled([
+    const cleanupResults = await Promise.allSettled([
       window.setAlwaysOnTop(false),
       ...(skipped ? [window.setSkipTaskbar(false)] : []),
       ...keys.map(key => unregister(key)),
@@ -44,10 +44,16 @@ export async function enterOverlay() {
       window.setContentProtected(false),
       window.setMinSize(new LogicalSize(760, 560)),
     ])
-    await window.setSize(size)
-    await window.setPosition(position)
-    if (maximized) await window.maximize()
-    if (results.some(result => result.status === 'rejected')) throw new Error('restore')
+    // Size, position and maximized state are independent, so a transient
+    // failure in one must not skip the others.
+    const geometryResults = await Promise.allSettled([
+      window.setSize(size),
+      window.setPosition(position),
+      ...(maximized ? [window.maximize()] : []),
+    ])
+    if ([...cleanupResults, ...geometryResults].some(result => result.status === 'rejected')) {
+      throw new Error('restore')
+    }
   }
 
   try {

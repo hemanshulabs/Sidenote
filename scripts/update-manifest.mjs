@@ -1,17 +1,14 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { createHash, createPublicKey, verify } from 'node:crypto'
+import { parsePublicKey, parseSignature } from './minisign.mjs'
 
 const tag = process.env.GITHUB_REF_NAME
 if (!/^v\d+\.\d+\.\d+$/.test(tag)) throw Error('Expected a stable version tag')
 const version = tag.slice(1)
 const file = 'Sidenote_' + version + '_x64-setup.exe'
 const signature = readFileSync(file + '.sig', 'utf8').trim()
-const decode = text => Buffer.from(text, 'base64')
-const lines = text => decode(text).toString('utf8').trim().split(/\r?\n/)
-const pub = decode(lines(process.env.SIDENOTE_UPDATER_PUBLIC_KEY)[1])
-const [, signed, comment, globalSignature] = lines(signature)
-const packet = decode(signed)
-const trusted = comment.replace(/^trusted comment: /, '')
+const pub = parsePublicKey(process.env.SIDENOTE_UPDATER_PUBLIC_KEY)
+const { signed: packet, trusted, globalSignature } = parseSignature(signature)
 if (pub.length !== 42 || packet.length !== 74 || !pub.subarray(2, 10).equals(packet.subarray(2, 10)) ||
     !trusted.split('\t').includes('version:' + version)) throw Error('Updater key or version mismatch')
 const key = createPublicKey({
@@ -22,7 +19,7 @@ const bytes = readFileSync(file)
 const payload = packet.toString('ascii', 0, 2) === 'ED' ? createHash('blake2b512').update(bytes).digest() : bytes
 const sig = packet.subarray(10)
 if (!verify(null, payload, key, sig) ||
-    !verify(null, Buffer.concat([sig, Buffer.from(trusted)]), key, decode(globalSignature))) {
+    !verify(null, Buffer.concat([sig, Buffer.from(trusted)]), key, globalSignature)) {
   throw Error('Installer signature verification failed')
 }
 const url = 'https://github.com/hemanshulabs/sidenote/releases/download/' + tag + '/' + file

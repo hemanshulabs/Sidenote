@@ -31,9 +31,16 @@ test('Groq requires consent, uses all saved keys in order and falls back locally
           if (cmd === 'audio_status') return { phase, level: phase === 'live' ? 25 : 0, question, speech: true, source: phase === 'idle' ? null : source, error: null }
           if (cmd === 'cloud_answer') {
             document.documentElement.dataset.cloudCalls = String(++calls)
-            if (calls > 1 || !args.consent || args.slots?.join() !== '1,3,5' ||
-              JSON.stringify(args.prompt) !== JSON.stringify({ question: 'SQL?', candidateFacts: ['Built SQL reports.'] })) throw Error('synthetic')
-            return 'Synthetic suggestion.'
+            if (!args.consent || args.slots?.join() !== '1,3,5') throw Error('synthetic')
+            const prompt = args.prompt as { question: string; candidateFacts: string[] }
+            if (calls === 1) {
+              if (!prompt.question.startsWith('Tell me about your background')) throw Error('synthetic')
+              return 'Cloud opening.'
+            }
+            if (calls === 2 && JSON.stringify(prompt) === JSON.stringify({ question: 'SQL?', candidateFacts: ['Built SQL reports.'] })) {
+              return 'Synthetic suggestion.'
+            }
+            throw Error('synthetic')
           }
           if (cmd === 'generate_answer') throw Error('synthetic')
           return null
@@ -69,10 +76,12 @@ test('Groq requires consent, uses all saved keys in order and falls back locally
   await expect(button('Reading settings')).toHaveCount(0)
   await expect(button('Edit question')).toHaveCount(0)
   await expect(button('Edit answer')).toHaveCount(0)
-  await expect(page.locator('html')).not.toHaveAttribute('data-cloud-calls')
+  await expect(page.getByText('Cloud opening.')).toBeVisible()
+  await expect(page.locator('.overlay-ai-status')).toHaveText('Groq draft')
+  await expect(page.locator('html')).toHaveAttribute('data-cloud-calls', '1')
   for (const next of ['SQL?', 'Other?']) {
     await page.evaluate(value => window.dispatchEvent(new CustomEvent('next-question', { detail: value })), next)
     await expect(page.getByText(next === 'SQL?' ? 'Synthetic suggestion.' : 'Resume only')).toBeVisible()
   }
-  await expect(page.locator('html')).toHaveAttribute('data-cloud-calls', '2')
+  await expect(page.locator('html')).toHaveAttribute('data-cloud-calls', '3')
 })
