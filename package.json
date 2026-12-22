@@ -20,7 +20,8 @@
     "desktop": "tauri dev",
     "desktop:build": "tauri build -- --locked",
     "lint": "eslint . --max-warnings=0",
-    "test": "vitest run src",
+    "test": "vitest run src && npm run test:manifest",
+    "test:manifest": "node --test scripts/minisign.test.mjs",
     "test:e2e": "playwright test",
     "check": "npm run lint && npm test && npm run build",
     "check:rust": "cargo fmt --manifest-path src-tauri/Cargo.toml --check && cargo clippy --manifest-path src-tauri/Cargo.toml --locked --all-targets -- -D warnings && cargo test --manifest-path src-tauri/Cargo.toml --locked"

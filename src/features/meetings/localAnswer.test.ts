@@ -31,6 +31,16 @@ test('keeps code formatting and operators while excluding personal details', () 
   expect(formatted('a'.repeat(9000), 'spoken')).toHaveLength(8000)
 })
 
+test('a multiline code question reaches the local model without line breaks', () => {
+  const brief = { ...emptyBrief, role: 'Analyst' }
+  const context = { brief, agent: prepareAgent(brief) }
+  const question = 'Write a SQL query.\r\nIt should group rows\n  by date and keep <tags>.'
+  const input = buildInput(context, question)
+  expect(input).not.toMatch(/[\n\r]/)
+  expect(input).not.toContain('<')
+  expect(JSON.parse(input)).toEqual({ question: 'Write a SQL query. It should group rows by date and keep <tags>.' })
+})
+
 test.each([
   ['Write a SQL query for average revenue.', 'code'],
   ['Implement binary search.', 'code'],
@@ -42,7 +52,19 @@ test.each([
   ['How do you build SQL reports?', 'spoken'],
   ['Explain how to implement a cache without code.', 'spoken'],
   ['Tell me about yourself.', 'spoken'],
+  ['How did you write code to improve system performance?', 'spoken'],
+  ['Tell me about a time you implemented a cache.', 'spoken'],
+  ['Can you write a SQL query for average revenue?', 'code'],
+  ['Show the code for a binary search.', 'code'],
 ])('%s uses %s', (question, expected) => expect(answerStyle(question)).toBe(expected))
+
+test('personal code-experience questions keep their resume evidence', () => {
+  const brief = { ...emptyBrief, role: 'Engineer', resume: 'Built SQL reports that improved performance.' }
+  const context = { brief, agent: prepareAgent(brief) }
+  const question = 'How did you write code to improve system performance?'
+  expect(JSON.parse(buildInput(context, question)).candidateFacts).toEqual(['Built SQL reports that improved performance.'])
+  expect(cloudPrompt(context, question).candidateFacts).toEqual(['Built SQL reports that improved performance.'])
+})
 
 test('a job requirement without personal evidence is never inserted as a candidate fact', () => {
   const brief = { ...emptyBrief, skills: 'Rust', experience: 'Seven years' }
