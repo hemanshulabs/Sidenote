@@ -81,11 +81,12 @@ pub async fn generate_answer(
     }
     let active = state.0.clone();
     active.store(id, Ordering::Release);
+    let watched = active.clone();
     tauri::async_runtime::spawn_blocking(move || {
         let result = generate(
             input,
             style,
-            || active.load(Ordering::Acquire) == id,
+            move || watched.load(Ordering::Acquire) == id,
             move |part| stream.send(part).is_ok(),
         );
         let _ = active.compare_exchange(id, 0, Ordering::AcqRel, Ordering::Acquire);
@@ -108,7 +109,7 @@ fn clean(raw: &str) -> String {
 pub(crate) fn generate(
     input: String,
     style: Style,
-    current: impl Fn() -> bool,
+    current: impl Fn() -> bool + Clone + Send + 'static,
     emit: impl Fn(String) -> bool + Send + 'static,
 ) -> Result<String, &'static str> {
     let dir = runtime().ok_or(FAILED)?;
@@ -147,34 +148,10 @@ pub(crate) fn generate(
         .spawn()
         .map_err(|_| FAILED)?;
     let mut stdin = child.stdin.take().ok_or(FAILED)?;
-    let mut stdout = child.stdout.take().ok_or(FAILED)?;
+    let stdout = child.stdout.take().ok_or(FAILED)?;
     let writer = thread::spawn(move || writeln!(stdin, "{input}"));
-    let reader = thread::spawn(move || {
-        let mut bytes = Vec::new();
-        let mut buf = [0; 512];
-        loop {
-            let n = stdout.read(&mut buf).map_err(|_| FAILED)?;
-            if n == 0 {
-                break;
-            }
-            bytes.extend_from_slice(&buf[..n]);
-            if bytes.len() > 8192 {
-                return Err(FAILED);
-            }
-            if let Ok(text) = std::str::from_utf8(&bytes) {
-                let part = clean(text);
-                if !part.is_empty() && !emit(part) {
-                    return Err(FAILED);
-                }
-            }
-        }
-        let answer = clean(std::str::from_utf8(&bytes).map_err(|_| FAILED)?);
-        if answer.is_empty() {
-            Err(FAILED)
-        } else {
-            Ok(answer)
-        }
-    });
+    let reading_active = current.clone();
+    let reader = thread::spawn(move || read_answer(stdout, reading_active, emit));
     let start = Instant::now();
     loop {
         match child.try_wait() {
@@ -191,6 +168,39 @@ pub(crate) fn generate(
     }
     writer.join().map_err(|_| FAILED)?.map_err(|_| FAILED)?;
     reader.join().map_err(|_| FAILED)?
+}
+
+/// Reads the process output, emitting cleaned fragments only while `current` holds.
+fn read_answer(
+    mut stdout: impl Read,
+    current: impl Fn() -> bool,
+    emit: impl Fn(String) -> bool,
+) -> Result<String, &'static str> {
+    let mut bytes = Vec::new();
+    let mut buf = [0; 512];
+    loop {
+        let n = stdout.read(&mut buf).map_err(|_| FAILED)?;
+        if n == 0 {
+            break;
+        }
+        bytes.extend_from_slice(&buf[..n]);
+        if bytes.len() > 8192 {
+            return Err(FAILED);
+        }
+        if let Ok(text) = std::str::from_utf8(&bytes) {
+            let part = clean(text);
+            // A cancelled or replaced request must not send the rest of its buffer.
+            if !part.is_empty() && (!current() || !emit(part)) {
+                return Err(FAILED);
+            }
+        }
+    }
+    let answer = clean(std::str::from_utf8(&bytes).map_err(|_| FAILED)?);
+    if answer.is_empty() {
+        Err(FAILED)
+    } else {
+        Ok(answer)
+    }
 }
 
 #[cfg(test)]
@@ -240,5 +250,59 @@ mod tests {
         .expect("local runtime failed");
         assert!(answer.contains("SQL") && answer.contains("billing"));
         assert!(generate(input.into(), Style::Spoken, || false, |_| true).is_err());
+    }
+
+    struct Chunks(Vec<Vec<u8>>);
+    impl std::io::Read for Chunks {
+        fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+            if self.0.is_empty() {
+                return Ok(0);
+            }
+            let chunk = self.0.remove(0);
+            let n = chunk.len().min(buf.len());
+            buf[..n].copy_from_slice(&chunk[..n]);
+            Ok(n)
+        }
+    }
+
+    #[test]
+    fn a_cancelled_answer_emits_nothing_more() {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        use std::sync::Mutex;
+        let live = Arc::new(AtomicBool::new(true));
+        let sent = Arc::new(Mutex::new(Vec::new()));
+        let current = live.clone();
+        let seen = sent.clone();
+        let result = read_answer(
+            Chunks(vec![b"> first ".to_vec(), b" second".to_vec()]),
+            || current.load(Ordering::Acquire),
+            move |part| {
+                seen.lock().unwrap().push(part);
+                live.store(false, Ordering::Release);
+                true
+            },
+        );
+        assert!(result.is_err());
+        assert_eq!(*sent.lock().unwrap(), vec!["first".to_string()]);
+    }
+
+    #[test]
+    fn a_live_answer_emits_and_returns_its_text() {
+        let parts = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let seen = parts.clone();
+        let answer = read_answer(
+            Chunks(vec![b"> hello ".to_vec(), b"world [end of text]".to_vec()]),
+            || true,
+            move |part| {
+                seen.lock().unwrap().push(part);
+                true
+            },
+        )
+        .unwrap();
+        assert_eq!(answer, "hello world");
+        assert_eq!(
+            *parts.lock().unwrap(),
+            vec!["hello".to_string(), "hello world".to_string()]
+        );
     }
 }

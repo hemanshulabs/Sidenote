@@ -12,7 +12,9 @@ function field(text: string, max: number) {
 
 export function buildInput({ brief, agent }: Context, question: string) {
   const style = answerStyle(question)
-  const prompt = question.trim().slice(0, 800)
+  // The local runtime rejects newlines in its input. Flatten any line breaks a
+  // pasted question brings, still keeping < and > (encode() escapes those).
+  const prompt = question.replace(/\s+/g, ' ').trim().slice(0, 800)
   if (style === 'code' || style === 'table') return encode({ question: prompt })
   const evidence = resumeEvidence({ brief, agent }, question)
     .filter(line => !/@|https?:|www\.|(?:\d[ ().+-]*){9}/i.test(line))

@@ -42,8 +42,32 @@ export function parseAppearance(value: unknown): Appearance {
   return result
 }
 
+function loadLegacyAppearance(): Appearance | null {
+  try {
+    const raw = localStorage.getItem(storageKey)
+    if (raw === null) return null
+    const value: unknown = JSON.parse(raw)
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+    return parseAppearance(value)
+  } catch {
+    return null
+  }
+}
+
 export async function migrateAppearance() {
-  await initializePreferences(loadAppearance())
+  const legacy = loadLegacyAppearance()
+  if (!legacy) {
+    // A fresh install still needs a persisted preferences row.
+    if (!preferences) await initializePreferences(loadAppearance())
+    return
+  }
+  // Keep the legacy copy until SQLite accepts the migrated value. If the write
+  // fails, the next launch can retry instead of losing the custom appearance.
+  try {
+    await initializePreferences(legacy)
+  } catch {
+    return
+  }
   try {
     localStorage.removeItem(storageKey)
   } catch {
