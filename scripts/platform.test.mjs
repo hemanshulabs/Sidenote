@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { detectPlatform } from './platform.ts'
+import { detectPlatform } from '../web/src/data/platform.ts'
 
 test('phones and tablets get no platform, because there is no installer', () => {
   assert.equal(detectPlatform('Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36'), null)
