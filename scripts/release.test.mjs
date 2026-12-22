@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { failedRefresh } from './releaseState.ts'
+import { failedRefresh } from '../web/src/data/releaseState.ts'
 
 const release = {
   tag: 'v1.0.0',
