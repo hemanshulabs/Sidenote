@@ -29,6 +29,12 @@ export function DownloadPage({ release, failed, retry }: ReturnType<typeof useRe
   const assets = release?.assets[selected] ?? []
   const primary = assets[0]
   const secondary = assets[1]
+  const macArchitecture = primary?.label === 'macOS Apple Silicon'
+    ? 'Apple Silicon'
+    : primary?.label === 'macOS Intel' ? 'Intel' : undefined
+  const macInstallHelp = macArchitecture
+    ? `Downloads the ${macArchitecture} (.dmg) installer by default. Drag Sidenote to Applications after opening.`
+    : 'Open the .dmg when available. Drag Sidenote to Applications after opening.'
 
   return (
     <div className="panel-enter mx-auto max-w-[680px] px-5 py-16 sm:px-8 sm:py-24">
@@ -143,7 +149,7 @@ export function DownloadPage({ release, failed, retry }: ReturnType<typeof useRe
           {selected === 'windows'
             ? 'Windows may show an unknown publisher warning when launching the unsigned setup installer.'
             : selected === 'macos'
-              ? 'Downloads the Apple Silicon (.dmg) installer by default. Drag Sidenote to Applications after opening.'
+              ? macInstallHelp
               : 'Downloads the portable .AppImage setup by default. Mark it executable before running, or use the .deb package for Debian and Ubuntu.'}
         </p>
       </section>
