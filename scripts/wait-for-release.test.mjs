@@ -27,3 +27,39 @@ test('fails explicitly when the release never appears', async () => {
     /within 75 minutes/,
   )
 })
+
+test('rejects a release when the deadline expires during sleep', async () => {
+  let time = 0
+  let polls = 0
+  await assert.rejects(
+    waitForRelease({
+      view: async () => {
+        polls += 1
+        return polls >= 2
+      },
+      timeoutMs: 60_000,
+      intervalMs: 20_000,
+      now: () => time,
+      sleep: async () => void (time += 60_000),
+    }),
+    /within 1 minutes/,
+  )
+  assert.equal(polls, 1)
+})
+
+test('rejects a release when the deadline expires while view is in flight', async () => {
+  let time = 0
+  await assert.rejects(
+    waitForRelease({
+      view: async () => {
+        time = 60_000
+        return true
+      },
+      timeoutMs: 60_000,
+      intervalMs: 20_000,
+      now: () => time,
+      sleep: async () => {},
+    }),
+    /within 1 minutes/,
+  )
+})
