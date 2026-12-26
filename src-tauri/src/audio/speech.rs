@@ -183,6 +183,22 @@ impl Segment {
     }
 }
 
+/// Applies one recognition result to the live status. A failed recognition is
+/// transient, so it is left alone and the worker keeps listening.
+fn accept(status: &mut super::Status, result: Option<&str>) {
+    match result {
+        Some(text) if question(text) => {
+            status.question = Some(text.chars().take(800).collect());
+        }
+        Some(_) => {
+            // The speaker moved on: keeping the old question would make the
+            // overlay answer something no longer being asked.
+            status.question = None;
+        }
+        None => {}
+    }
+}
+
 pub(super) struct Speech {
     segment: Segment,
     tx: SyncSender<Vec<i16>>,
@@ -219,9 +235,7 @@ fn worker(
         }
         // A timeout, launch failure or cancellation is transient: keep listening
         // instead of disabling speech for the rest of the session.
-        if let Some(text) = result.filter(|text| question(text)) {
-            status.question = Some(text.chars().take(800).collect());
-        }
+        accept(&mut status, result.as_deref());
     }
 }
 
@@ -371,6 +385,25 @@ mod tests {
         assert_eq!(audio_context(6 * 16000), "512");
         assert_eq!(audio_context(6 * 16000 + 1), "0");
     }
+    #[test]
+    fn non_question_speech_clears_detected_question() {
+        let mut status = super::super::Status::new("live", None);
+        status.question = Some("What is a database?".into());
+        status.speech = true;
+
+        accept(&mut status, Some("Thank you for joining."));
+        assert_eq!(status.question, None);
+
+        accept(&mut status, Some("What is an index?"));
+        assert_eq!(status.question.as_deref(), Some("What is an index?"));
+
+        // A failed recognition is transient: the old question and speech state
+        // stay put so the worker can try the next utterance.
+        accept(&mut status, None);
+        assert_eq!(status.question.as_deref(), Some("What is an index?"));
+        assert!(status.speech);
+    }
+
     #[test]
     fn prompts() {
         assert!(question("Explain how caching works."));
