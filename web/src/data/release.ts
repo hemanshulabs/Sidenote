@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { releaseUrl } from './sidenote'
+import { failedRefresh, type ReleaseState } from './releaseState'
 
 export type PlatformId = 'windows' | 'macos' | 'linux'
 
@@ -137,20 +138,23 @@ async function latest(signal: AbortSignal): Promise<ReleaseInfo> {
 }
 
 export function useRelease() {
-  const [release, setRelease] = useState<ReleaseInfo>()
-  const [failed, setFailed] = useState(false)
+  const [state, setState] = useState<ReleaseState<ReleaseInfo>>({ failed: false })
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
     const timeout = setTimeout(() => controller.abort(), 12000)
     let active = true
     void latest(controller.signal).then(value => {
-      if (active) setRelease(value)
+      if (active) setState({ release: value, failed: false })
     }).catch(() => {
-      if (active) { setRelease(undefined); setFailed(true) }
+      if (active) setState(failedRefresh)
     }).finally(() => clearTimeout(timeout))
     const timer = setInterval(() => setAttempt(n => n + 1), 30 * 60 * 1000)
     return () => { active = false; clearTimeout(timeout); clearInterval(timer); controller.abort() }
   }, [attempt])
-  return { release, failed, retry: () => { setFailed(false); setAttempt(n => n + 1) } }
+  return {
+    release: state.release,
+    failed: state.failed,
+    retry: () => { setState(current => ({ ...current, failed: false })); setAttempt(n => n + 1) },
+  }
 }

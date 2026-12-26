@@ -1,5 +1,12 @@
 import { expect, test } from '@playwright/test'
 
+type WindowMock = {
+  ready: () => boolean
+  pending: () => number
+  resize: () => void
+  resolve: (index: number, value: boolean) => void
+}
+
 test('window controls remain usable when a native action rejects', async ({ page }) => {
   const commands = new Map([
     ['Minimize window', 'plugin:window|minimize'],
@@ -39,4 +46,59 @@ test('window controls remain usable when a native action rejects', async ({ page
     await expect.poll(() => attempts.get(command)).toBe(2)
   }
   expect(errors).toEqual([])
+})
+
+test('maximize control ignores superseded isMaximized responses', async ({ page }) => {
+  await page.addInitScript(() => {
+    const callbacks = new Map<number, (event: unknown) => void>()
+    const pending: Array<(value: boolean) => void> = []
+    let resize: ((event: unknown) => void) | undefined
+    Object.assign(window, {
+      isTauri: true,
+      __TAURI_INTERNALS__: {
+        metadata: { currentWindow: { label: 'main' } },
+        transformCallback: (callback: (event: unknown) => void) => {
+          const id = callbacks.size + 1
+          callbacks.set(id, callback)
+          return id
+        },
+        invoke: async (command: string, args?: { event?: string; handler?: number }) => {
+          if (command === 'workspace_load') return { meetings: [], preferences: null }
+          if (command === 'plugin:event|listen') {
+            if (args?.event === 'tauri://resize' && args.handler) resize = callbacks.get(args.handler)
+            return args?.handler ?? 0
+          }
+          if (command === 'plugin:window|is_maximized') return new Promise<boolean>(resolve => pending.push(resolve))
+          return null
+        },
+      },
+      __TAURI_EVENT_PLUGIN_INTERNALS__: { unregisterListener: () => {} },
+      windowMock: {
+        ready: () => resize !== undefined,
+        pending: () => pending.length,
+        resize: () => resize?.({ event: 'tauri://resize', id: 1, payload: { width: 1120, height: 760 } }),
+        resolve: (index: number, value: boolean) => pending[index](value),
+      },
+    })
+  })
+
+  await page.goto('/')
+  await expect.poll(() => page.evaluate(() => (Reflect.get(window, 'windowMock') as WindowMock).ready())).toBe(true)
+  const initial = await page.evaluate(() => (Reflect.get(window, 'windowMock') as WindowMock).pending())
+
+  // Two quick resizes: the first (older) response resolves after the second.
+  await page.evaluate(() => {
+    const windowMock = Reflect.get(window, 'windowMock') as WindowMock
+    windowMock.resize()
+    windowMock.resize()
+  })
+  await expect.poll(() => page.evaluate(() => (Reflect.get(window, 'windowMock') as WindowMock).pending())).toBe(initial + 2)
+
+  await page.evaluate(index => (Reflect.get(window, 'windowMock') as WindowMock).resolve(index, true), initial + 1)
+  await expect(page.getByRole('button', { name: 'Restore window', exact: true })).toBeVisible()
+
+  await page.evaluate(index => (Reflect.get(window, 'windowMock') as WindowMock).resolve(index, false), initial)
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  await expect(page.getByRole('button', { name: 'Restore window', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Maximize window', exact: true })).toHaveCount(0)
 })

@@ -8,6 +8,7 @@ import { readResume, resumeLimit } from './resume'
 import { useMeetings, type Meeting } from './meetings'
 
 const input = 'mt-1.5 block w-full rounded-[6px] border border-[var(--border-strong)] bg-workspace px-3 py-1.5 text-[12px] font-normal leading-5 placeholder:text-muted-foreground transition-colors focus:border-[var(--accent-toggle)] focus:outline-none'
+const requiredFields = new Set<keyof Brief>(['role', 'description', 'skills', 'experience'])
 
 export function BriefForm({ meeting, onPrepared, onCancel }: {
   meeting?: Meeting
@@ -30,7 +31,7 @@ export function BriefForm({ meeting, onPrepared, onCancel }: {
         setError('')
       },
       className: input,
-      required: key !== 'company',
+      required: requiredFields.has(key),
     }
   }
 
@@ -56,7 +57,7 @@ export function BriefForm({ meeting, onPrepared, onCancel }: {
     const brief = { ...draft }
     for (const key of Object.keys(brief) as (keyof Brief)[]) {
       brief[key] = brief[key].trim()
-      if (key !== 'company' && !brief[key]) return setError('Complete all required fields.')
+      if (requiredFields.has(key) && !brief[key]) return setError('Complete all required fields.')
     }
     if (!parseSkills(brief.skills).length) return setError('Enter at least one required skill.')
     if (importing || saving) return

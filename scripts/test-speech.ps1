@@ -8,6 +8,7 @@ $s.SetOutputToAudioStream($m, $format)
 $s.Speak('Can you explain how a database index works?')
 $s.SetOutputToNull()
 if ($SyntheticPcm) {
+  $m.Position = 0
   $m.WriteTo([Console]::OpenStandardOutput())
   exit 0
 }

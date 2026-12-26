@@ -11,10 +11,16 @@ export async function waitForRelease({
   sleep = ms => new Promise(resolve => setTimeout(resolve, ms)),
 }) {
   const deadline = now() + timeoutMs
-  while (true) {
-    if (await view()) return
+  const ensureBeforeDeadline = () => {
     if (now() >= deadline) {
       throw Error(`Release was not published within ${timeoutMs / 60_000} minutes`)
+    }
+  }
+  while (true) {
+    ensureBeforeDeadline()
+    if (await view()) {
+      ensureBeforeDeadline()
+      return
     }
     await sleep(intervalMs)
   }
