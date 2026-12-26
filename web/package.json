@@ -12,7 +12,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "node --test ../scripts/platform.test.mjs"
+    "test": "node --test \"test/*.test.mjs\" ../scripts/platform.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",
