@@ -390,12 +390,6 @@ export function App() {
                       New version released
                     </span>
 
-                    <span aria-hidden="true" className="hidden h-3.5 w-px shrink-0 bg-[var(--border-strong)] lg:block" />
-
-                    <span className="hidden truncate font-normal text-muted lg:inline">
-                      Smoother overlay sizing, Preferences preview &amp; multi-OS installers
-                    </span>
-
                     <span className="inline-flex shrink-0 items-center gap-1 font-medium text-foreground underline decoration-[var(--border-popover)] underline-offset-4 transition-colors group-hover:decoration-foreground">
                       <span>Release notes</span>
                       <ArrowRight size={13} className="transition-transform duration-150 ease-[var(--ease-out)] group-hover:translate-x-0.5" />
