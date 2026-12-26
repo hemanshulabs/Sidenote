@@ -60,7 +60,7 @@ export function SecondaryView({
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
         {[
-          { icon: MicOff, title: 'Meeting audio', body: 'You choose which app to listen to and when to start. Your microphone stays off.' },
+          { icon: MicOff, title: 'Meeting audio', body: 'Meetings capture selected app playback only. Test overlay can use a microphone you select and start.' },
           { icon: EyeOff, title: 'Screen sharing', body: 'Others may see the overlay. Test screen sharing with another participant before your interview.' },
           { icon: Lock, title: 'Local storage', body: 'The desktop app saves meeting details, resumes, agent profiles and preferences on this device. It doesn’t save audio, transcripts or answers.' },
         ].map(({ icon: Icon, title, body }) => (
@@ -73,7 +73,7 @@ export function SecondaryView({
       </div>
       <div className="flex items-center gap-2.5 rounded-[6px] border border-[var(--border-card)] bg-card px-4 py-3 text-[11.5px] text-muted-foreground">
         <ShieldCheck size={15} className="shrink-0 text-muted-foreground" />
-        <span>Transcription runs locally. With your approval for a meeting, Groq receives questions and matching resume excerpts. Get permission before using assistance.</span>
+        <span>Transcription runs locally. With your approval for a meeting, Groq receives questions, selected resume excerpts and a short role and job summary. Get permission before using assistance.</span>
       </div>
     </div>
   )

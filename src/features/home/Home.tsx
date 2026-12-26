@@ -1,12 +1,23 @@
-import { isTauri } from '@tauri-apps/api/core'
-import { CalendarDays, Headphones, LayoutGrid, List, LockKeyhole, Pencil, Plus } from 'lucide-react'
+import { CalendarDays, Headphones, LayoutGrid, List, Pencil, Plus } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
+import { DocumentIcon } from '@/components/DocumentIcon'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { MeetingDialog } from '@/features/meetings/MeetingDialog'
 import { useMeetings, type Meeting } from '@/features/meetings/meetings'
 import { phaseLabel, useAudio } from '@/features/audio/audio'
 import { MeetingThumb } from './MeetingThumb'
+
+function MeetingStatus({ meeting }: { meeting: Meeting }) {
+  if (!meeting.ended && meeting.preparation === 'processing') return (
+    <span role="status" className="inline-flex items-center gap-1.5 text-muted-foreground">
+      <span aria-hidden="true" className="size-3 shrink-0 animate-spin rounded-full border-2 border-current border-r-transparent" />
+      Processing
+    </span>
+  )
+  if (!meeting.ended && meeting.preparation === 'failed') return <span role="status" className="text-amber-500">Index failed</span>
+  return <><span className="size-1.5 shrink-0 rounded-full bg-current" />{meeting.ended ? 'Ended' : 'Ready'}</>
+}
 
 export function Home({ onAudioSources, activate }: {
   onAudioSources: () => void
@@ -136,7 +147,6 @@ export function Home({ onAudioSources, activate }: {
             <ul key={`${meetingTab}-grid`} className="meeting-results mt-7 grid flex-1 content-start grid-cols-[repeat(auto-fill,minmax(248px,268px))] gap-6">
               {visible.map((meeting, index) => {
                 const { role, company, experience } = meeting.brief
-                const name = company || role
                 const skillSummary = meeting.agent.skills.slice(0, 3).map(skill => skill.name).join(', ')
                 return (
                   <li
@@ -156,20 +166,14 @@ export function Home({ onAudioSources, activate }: {
                             {[company, experience].filter(Boolean).join(' \u00b7 ')}
                           </span>
                         </div>
-                        <span
-                          aria-hidden="true"
-                          className="grid size-6 shrink-0 place-items-center rounded-full bg-[#f2f2f2] text-[10.5px] font-semibold text-[#141414]"
-                        >
-                          {[...name][0]?.toUpperCase()}
-                        </span>
+                        <DocumentIcon className="mt-0.5 size-6 shrink-0" />
                       </div>
                       <div className="flex aspect-video w-full flex-col justify-between rounded-[4px] bg-card-inset px-3 py-2.5">
                         <span className="line-clamp-2 text-[11.5px] leading-[1.45] text-[#e0e0e0]">
                           {skillSummary}
                         </span>
                         <span className={cn('inline-flex items-center gap-1.5 text-[11px] font-medium', meeting.ended ? 'text-[#bdbdbd]' : 'text-[var(--ready)]')}>
-                          <span className="size-1.5 rounded-full bg-current" />
-                          {meeting.ended ? 'Ended' : 'Ready'}
+                          <MeetingStatus meeting={meeting} />
                         </span>
                       </div>
                     </button>
@@ -196,7 +200,6 @@ export function Home({ onAudioSources, activate }: {
               <ul className="space-y-1">
                 {visible.map(meeting => {
                   const { role, company, experience } = meeting.brief
-                  const name = company || role
                   const skillSummary = meeting.agent.skills.slice(0, 3).map(skill => skill.name).join(', ')
                   return (
                     <li
@@ -209,7 +212,7 @@ export function Home({ onAudioSources, activate }: {
                         onClick={() => setDialog(meeting)}
                       >
                         <span className="flex min-w-0 items-center gap-3.5">
-                          <MeetingThumb meeting={meeting} />
+                          <MeetingThumb />
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-[12.5px] font-medium leading-[17px] text-foreground">{role}</span>
                             <span className="mt-0.5 block truncate text-[11.5px] leading-[16px] text-muted-foreground sm:hidden">
@@ -223,16 +226,8 @@ export function Home({ onAudioSources, activate }: {
                         <span className="hidden truncate text-[12px] text-muted-foreground sm:block">
                           {skillSummary}
                         </span>
-                        <span className="ml-auto inline-flex items-center gap-2 text-[12px] font-medium sm:ml-0">
-                          <span
-                            aria-hidden="true"
-                            className="grid size-5 shrink-0 place-items-center rounded-full bg-[#f2f2f2] text-[10px] font-semibold text-[#141414]"
-                          >
-                            {[...name][0]?.toUpperCase()}
-                          </span>
-                          <span className={meeting.ended ? 'text-muted-foreground' : 'text-foreground'}>
-                            {meeting.ended ? 'Ended' : 'Ready'}
-                          </span>
+                        <span className={cn('ml-auto inline-flex items-center gap-1.5 text-[12px] font-medium sm:ml-0', meeting.ended ? 'text-muted-foreground' : 'text-[var(--ready)]')}>
+                          <MeetingStatus meeting={meeting} />
                         </span>
                       </button>
                       <div className="ml-auto flex items-center justify-end gap-1.5 sm:ml-0">
@@ -263,10 +258,6 @@ export function Home({ onAudioSources, activate }: {
             {firstMeeting && <div className="mt-4">{create}</div>}
           </div>
         )}
-        <div className="flex items-center gap-2 pt-5 text-[11px] text-muted-foreground">
-          <LockKeyhole size={12} />
-          {isTauri() ? 'Meetings are saved on this device.' : 'Refreshing this page clears your meetings.'}
-        </div>
       </section>
       {dialog && <MeetingDialog initial={dialog === 'new' ? null : dialog}
         edit={edit} close={() => { setDialog(null); setEdit(false) }} activate={activate} />}

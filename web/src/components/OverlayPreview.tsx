@@ -157,15 +157,15 @@ export function OverlayPreview() {
                         onClick={() => setScenarioIdx(idx)}
                         className={
                           active
-                            ? 'flex w-full items-center gap-2 rounded-[6px] bg-[var(--accent-blue)] px-2 py-1.5 text-left text-white transition-colors'
-                            : 'flex w-full items-center gap-2 rounded-[6px] px-2 py-1.5 text-left text-muted transition-colors hover:bg-[var(--bg-hover)] hover:text-foreground'
+                            ? 'flex w-full items-center gap-2 rounded-[6px] border border-[var(--accent-select-border)] bg-[var(--accent-select-bg)] px-2 py-1.5 text-left text-[var(--accent-select-fg)] transition-colors'
+                            : 'flex w-full items-center gap-2 rounded-[6px] border border-transparent px-2 py-1.5 text-left text-muted transition-colors hover:bg-[var(--bg-hover)] hover:text-foreground'
                         }
                       >
                         <span
                           aria-hidden="true"
                           className={
                             active
-                              ? 'grid size-5 shrink-0 place-items-center rounded-[4px] bg-white/15 text-[9.5px] font-semibold text-white'
+                              ? 'grid size-5 shrink-0 place-items-center rounded-[4px] bg-[var(--accent)] text-[9.5px] font-semibold text-white'
                               : 'grid size-5 shrink-0 place-items-center rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-thumb-list)] text-[9.5px] font-semibold text-foreground/75'
                           }
                         >
@@ -173,7 +173,7 @@ export function OverlayPreview() {
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-[11.5px] font-medium leading-[14px]">{sc.label}</span>
-                          <span className={active ? 'block truncate text-[10px] leading-[13px] text-white/75' : 'block truncate text-[10px] leading-[13px] text-muted'}>
+                          <span className={active ? 'block truncate text-[10px] leading-[13px] opacity-80' : 'block truncate text-[10px] leading-[13px] text-muted'}>
                             {sc.company}
                           </span>
                         </span>
@@ -266,7 +266,7 @@ export function OverlayPreview() {
                           onClick={() => setAnswerOnly(prev => !prev)}
                           className={
                             answerOnly
-                              ? 'rounded-[5px] bg-[#427fd8] px-2 py-1 text-[11px] font-medium text-white transition-colors'
+                              ? 'rounded-[5px] bg-[#2563eb] px-2 py-1 text-[11px] font-semibold text-white transition-colors'
                               : 'rounded-[5px] border border-white/15 px-2 py-1 text-[11px] font-medium text-[#d4d4d4] transition-colors hover:bg-white/5 hover:text-white'
                           }
                         >
@@ -323,7 +323,7 @@ export function OverlayPreview() {
 
                       <p
                         style={{ fontSize: `${fontSize}px` }}
-                        className="border-l-[2px] border-[#427fd8] pl-3.5 leading-[1.6] font-normal text-[#f2f2f2] transition-[font-size] duration-150 motion-reduce:transition-none"
+                        className="border-l-[2px] border-[#3b82f6] pl-3.5 leading-[1.6] font-normal text-white transition-[font-size] duration-150 motion-reduce:transition-none"
                       >
                         {item.answer}
                       </p>

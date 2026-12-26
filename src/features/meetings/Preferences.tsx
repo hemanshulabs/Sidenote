@@ -60,7 +60,7 @@ export function Preferences() {
                 indicator.ready && 'motion-safe:transition-[transform,width] motion-safe:duration-180 motion-safe:ease-[var(--ease-out)] motion-reduce:transition-none',
               )}
             />
-            {['Overlay', 'Models & API keys'].map((label, i) => {
+            {['Overlay', 'Models'].map((label, i) => {
               const active = models === !!i
               return (
                 <button

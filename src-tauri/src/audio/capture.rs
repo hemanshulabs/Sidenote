@@ -6,7 +6,7 @@ const RATE: usize = 48_000;
 const STEREO_FRAME: usize = 8;
 const BUFFER_BYTES: usize = RATE / 4 * STEREO_FRAME;
 
-struct Apartment;
+pub(super) struct Apartment;
 impl Drop for Apartment {
     fn drop(&mut self) {
         // SAFETY: created after successful initialize_mta on the capture thread.
@@ -27,11 +27,28 @@ fn peak(packet: &[u8]) -> f32 {
         .min(1.0)
 }
 
-pub(super) fn run(target: Target, signal: &std::sync::Arc<Signal>) -> Result<(), &'static str> {
+pub(super) fn run(
+    target: Option<Target>,
+    source: super::Source,
+    signal: &std::sync::Arc<Signal>,
+) -> Result<(), &'static str> {
     wasapi::initialize_mta().ok().map_err(|_| "unavailable")?;
     let _apartment = Apartment;
-    let mut client = AudioClient::new_application_loopback_client(target.source.pid, true)
-        .map_err(|_| "unavailable")?;
+    let microphone = if target.is_none() {
+        Some(super::microphone::resolve(&source)?)
+    } else {
+        None
+    };
+    let mut client = if let Some(device) = &microphone {
+        device.get_iaudioclient().map_err(|_| "mic_lost")?
+    } else {
+        AudioClient::new_application_loopback_client(source.pid, true).map_err(|_| "unavailable")?
+    };
+    let alive = || match (&target, &microphone) {
+        (Some(process), None) => process.alive(),
+        (None, Some(device)) => matches!(device.get_state(), Ok(wasapi::DeviceState::Active)),
+        _ => false,
+    };
     let format = WaveFormat::new(32, 32, SampleType::Float, RATE, 2, None);
     let mode = StreamMode::EventsShared {
         autoconvert: true,
@@ -43,7 +60,7 @@ pub(super) fn run(target: Target, signal: &std::sync::Arc<Signal>) -> Result<(),
     let event = client.set_get_eventhandle().map_err(|_| "unavailable")?;
     let input = client.get_audiocaptureclient().map_err(|_| "unavailable")?;
     let mut packet = vec![0_u8; BUFFER_BYTES];
-    if !target.alive() {
+    if !alive() {
         return Err("source_lost");
     }
     if !signal.permitted()? {
@@ -51,6 +68,10 @@ pub(super) fn run(target: Target, signal: &std::sync::Arc<Signal>) -> Result<(),
     }
     client.start_stream().map_err(|_| "unavailable")?;
     let mut speech = super::speech::Speech::start(signal.clone());
+    if microphone.is_some() && speech.is_none() {
+        let _ = client.stop_stream();
+        return Err("speech_missing");
+    }
     signal.status.lock().unwrap().speech = speech.is_some();
     signal.live();
     let result = (|| {
@@ -58,7 +79,10 @@ pub(super) fn run(target: Target, signal: &std::sync::Arc<Signal>) -> Result<(),
         let mut tick = Instant::now();
         let mut last_event = Instant::now();
         while signal.permitted()? {
-            if !target.alive() {
+            if microphone.is_some() && !signal.status.lock().unwrap().speech {
+                return Err("mic_lost");
+            }
+            if !alive() {
                 return Err("source_lost");
             }
             if event.wait_for_event(50).is_ok() {

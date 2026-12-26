@@ -30,13 +30,13 @@ export function DownloadPage({ release, failed, retry }: ReturnType<typeof useRe
     : 'Open the .dmg when available. Drag Sidenote to Applications after opening.'
 
   return (
-    <div className="panel-enter mx-auto max-w-[680px] px-5 py-16 sm:px-8 sm:py-24">
-      <section className="rounded-[10px] border border-[var(--border-strong)] bg-elevated p-8 text-center sm:p-12">
-        <img src="/sidenote.svg" alt="" width={56} height={56} className="mx-auto mb-6 size-14" />
-        <h1 className="text-[32px] font-medium tracking-[-0.03em] text-foreground sm:text-[40px] sm:leading-[1.1]">
+    <div className="panel-enter mx-auto max-w-[660px] px-5 py-16 sm:px-8 sm:py-22">
+      <section className="rounded-[8px] border border-[var(--border-strong)] bg-elevated p-8 text-center sm:p-11">
+        <img src="/sidenote.svg" alt="" width={48} height={48} className="mx-auto mb-5 size-12 rounded-[12px]" />
+        <h1 className="text-[32px] font-medium tracking-[-0.03em] text-foreground sm:text-[38px] sm:leading-[1.1]">
           Download Sidenote
         </h1>
-        <p className="mt-3 text-[15px] text-muted">
+        <p className="mt-2.5 text-[14.5px] text-muted">
           Windows, macOS &amp; Linux · No sign-up required
         </p>
 
@@ -49,7 +49,7 @@ export function DownloadPage({ release, failed, retry }: ReturnType<typeof useRe
         <div
           role="tablist"
           aria-label="Operating system"
-          className="mx-auto mt-7 inline-flex items-center gap-1 rounded-[8px] border border-[var(--border-subtle)] bg-workspace p-1"
+          className="mx-auto mt-7 inline-flex items-center gap-1 rounded-[7px] border border-[var(--border-subtle)] bg-workspace p-1"
         >
           {platforms.map(item => {
             const active = item.id === selected
@@ -62,8 +62,8 @@ export function DownloadPage({ release, failed, retry }: ReturnType<typeof useRe
                 onClick={() => setSelected(item.id)}
                 className={
                   active
-                    ? 'surface-btn h-8 rounded-[6px] px-4 text-[13.5px] font-medium text-foreground'
-                    : 'h-8 rounded-[6px] px-4 text-[13.5px] font-medium text-muted transition-colors hover:text-foreground'
+                    ? 'white-btn h-8 rounded-[5px] px-4 text-[13px] font-medium'
+                    : 'h-8 rounded-[5px] px-4 text-[13px] font-medium text-muted transition-colors hover:text-foreground'
                 }
               >
                 {item.label}
@@ -82,16 +82,16 @@ export function DownloadPage({ release, failed, retry }: ReturnType<typeof useRe
               <>
                 <a
                   href={primary.download}
-                  className="primary-btn inline-flex h-11 items-center justify-center gap-2.5 rounded-[7px] px-6 text-[14.5px] font-medium"
+                  className="primary-btn inline-flex h-10 items-center justify-center gap-2 rounded-[6px] px-5.5 text-[14px] font-medium"
                 >
-                  <Download size={16} />
+                  <Download size={15} />
                   <span>Download for {platform.label}</span>
                 </a>
-                <p className="mt-4 text-[13.5px] tabular-nums text-muted">
+                <p className="mt-4 text-[13px] tabular-nums text-muted">
                   {release.tag} · {primary.detail} · {primary.size} · {release.date}
                 </p>
                 {secondary && (
-                  <p className="mt-2.5 text-[13px] text-muted">
+                  <p className="mt-2 text-[13px] text-muted">
                     {selected === 'macos' ? 'Using an Intel Mac? ' : 'Using Debian or Ubuntu? '}
                     <a
                       href={secondary.download}
@@ -104,7 +104,7 @@ export function DownloadPage({ release, failed, retry }: ReturnType<typeof useRe
               </>
             ) : (
               <div className="space-y-4">
-                <p className="text-[14.5px] text-muted">
+                <p className="text-[14px] text-muted">
                   {platform.label} setup ({platform.formats}) is not available for {release.tag} yet.
                 </p>
                 <a
@@ -118,13 +118,13 @@ export function DownloadPage({ release, failed, retry }: ReturnType<typeof useRe
               </div>
             )
           ) : failed ? (
-            <div className="space-y-4 text-[14.5px]">
+            <div className="space-y-4 text-[14px]">
               <p className="text-muted">We couldn’t load the latest installer.</p>
               <div className="flex flex-wrap justify-center gap-2.5">
                 <button
                   type="button"
                   onClick={retry}
-                  className="surface-btn inline-flex h-10 items-center rounded-[6px] px-4 text-[14px] font-medium"
+                  className="white-btn inline-flex h-10 items-center rounded-[6px] px-4 text-[14px] font-medium"
                 >
                   Try again
                 </button>
@@ -139,12 +139,12 @@ export function DownloadPage({ release, failed, retry }: ReturnType<typeof useRe
           ) : (
             <div role="status" className="flex flex-col items-center gap-3 py-5">
               <span className="inline-spinner" aria-hidden="true" />
-              <p className="text-[13.5px] text-muted">Checking the latest release…</p>
+              <p className="text-[13px] text-muted">Checking the latest release…</p>
             </div>
           )}
         </div>
 
-        <p className="mx-auto mt-8 max-w-md border-t border-[var(--border-subtle)] pt-5 text-[13px] leading-6 text-muted">
+        <p className="mx-auto mt-8 max-w-md border-t border-[var(--border-subtle)] pt-5 text-[12.5px] leading-6 text-muted">
           {selected === 'windows'
             ? 'Windows may show an unknown publisher warning when launching the unsigned setup installer.'
             : selected === 'macos'
@@ -156,19 +156,19 @@ export function DownloadPage({ release, failed, retry }: ReturnType<typeof useRe
       </section>
 
       <section
-        className="mt-6 divide-y divide-[var(--border-subtle)] rounded-[10px] border border-[var(--border-card)] bg-elevated px-6"
+        className="mt-6 divide-y divide-[var(--border-subtle)] rounded-[8px] border border-[var(--border-subtle)] bg-elevated px-6"
         aria-label="Installation help"
       >
         {help.map(([title, body]) => (
           <details key={title} className="group">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-[15px] font-medium text-foreground transition-colors hover:text-foreground/90">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-[14.5px] font-medium text-foreground transition-colors hover:text-[var(--accent-text)]">
               {title}
               <ChevronDown
-                size={16}
-                className="shrink-0 text-muted transition-transform duration-180 ease-[var(--ease-out)] motion-reduce:transition-none group-open:rotate-180"
+                size={15}
+                className="shrink-0 text-muted transition-transform duration-150 ease-[var(--ease-out)] motion-reduce:transition-none group-open:rotate-180"
               />
             </summary>
-            <p className="pb-5 text-[14px] leading-[1.65] text-muted">{body}</p>
+            <p className="pb-5 text-[13.5px] leading-[1.65] text-muted">{body}</p>
           </details>
         ))}
       </section>

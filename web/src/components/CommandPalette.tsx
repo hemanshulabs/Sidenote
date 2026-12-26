@@ -65,7 +65,7 @@ export function CommandPalette({
 
   return (
     <div
-      className="modal-backdrop fixed inset-0 z-50 flex items-start justify-center bg-black/45 px-4 pt-24"
+      className="modal-backdrop fixed inset-0 z-50 flex items-start justify-center bg-black/65 px-4 pt-24"
       role="dialog"
       aria-modal="true"
       aria-label="Quick navigation"
@@ -114,22 +114,22 @@ export function CommandPalette({
                     }}
                     className={
                       selected
-                        ? 'flex w-full items-center justify-between gap-3 rounded-[7px] bg-[var(--accent-blue)] px-3 py-2.5 text-left text-white transition-colors'
-                        : 'flex w-full items-center justify-between gap-3 rounded-[7px] px-3 py-2.5 text-left text-foreground transition-colors hover:bg-[var(--bg-hover)]'
+                        ? 'flex w-full items-center justify-between gap-3 rounded-[6px] bg-[var(--accent-select-bg)] px-3 py-2.5 text-left transition-colors'
+                        : 'flex w-full items-center justify-between gap-3 rounded-[6px] px-3 py-2.5 text-left text-foreground transition-colors hover:bg-[var(--bg-hover)]'
                     }
                   >
                     <div className="flex min-w-0 items-center gap-3">
-                      <Icon size={16} className={selected ? 'shrink-0 text-white/90' : 'shrink-0 text-muted'} />
+                      <Icon size={15} className={selected ? 'shrink-0 text-white' : 'shrink-0 text-muted'} />
                       <div className="min-w-0">
-                        <p className={selected ? 'truncate text-[14px] font-medium text-white' : 'truncate text-[14px] font-medium text-foreground'}>
+                        <p className={selected ? 'truncate text-[13.5px] font-medium text-white' : 'truncate text-[13.5px] font-medium text-foreground'}>
                           {item.label}
                         </p>
-                        <p className={selected ? 'truncate text-[12.5px] text-white/75' : 'truncate text-[12.5px] text-muted'}>
+                        <p className={selected ? 'truncate text-[12px] text-white/80' : 'truncate text-[12px] text-muted'}>
                           {item.detail}
                         </p>
                       </div>
                     </div>
-                    <ArrowRight size={14} className={selected ? 'shrink-0 text-white/80' : 'shrink-0 text-muted'} />
+                    <ArrowRight size={13.5} className={selected ? 'shrink-0 text-white' : 'shrink-0 text-muted'} />
                   </button>
                 </li>
               )

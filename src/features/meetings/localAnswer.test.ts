@@ -3,11 +3,11 @@ import { emptyBrief, prepareAgent } from './agent'
 import { buildInput, cloudPrompt } from './localAnswer'
 import { answerStyle, formatted } from './format'
 
-test('cloud sends only the question and matching non-contact evidence', () => {
+test('cloud separates job context from matching non-contact evidence', () => {
   const brief = { ...emptyBrief, role: 'Private role', description: 'Private description', skills: 'SQL',
     resume: 'Built SQL reports.\nSQL contact person@example.invalid\nLed onboarding.' }
   const context = { brief, agent: prepareAgent(brief) }
-  expect(cloudPrompt(context, 'SQL?')).toEqual({ question: 'SQL?', candidateFacts: ['Built SQL reports.'] })
+  expect(cloudPrompt(context, 'SQL?')).toEqual({ question: 'SQL?', role: 'Private role', jobRequirements: 'SQL / Private description', candidateFacts: ['Built SQL reports.'] })
   expect(cloudPrompt(context, 'Weather?').candidateFacts).toEqual([])
 })
 
@@ -71,4 +71,20 @@ test('a job requirement without personal evidence is never inserted as a candida
   const input = JSON.parse(buildInput({ brief, agent: prepareAgent(brief) }, 'How have you used Rust?'))
   expect(input.candidateFacts).toEqual([])
   expect(input.jobRequirements).toContain('Seven years')
+})
+
+test('introductions use resume highlights even with an unrelated job description', () => {
+  const brief = { ...emptyBrief, role: 'Writer', resume: 'Developed a map viewer.\nProfile: contact@example.invalid' }
+  const context = { brief, agent: prepareAgent(brief) }
+  expect(cloudPrompt(context, 'Please introduce yourself.').candidateFacts).toEqual(['Developed a map viewer.'])
+})
+
+test('an unrelated question still gets a prompt and never picks up contact details', () => {
+  const brief = { ...emptyBrief, role: 'Analyst', description: 'Contact example@example.invalid\nMaintain reports.',
+    resume: 'Managed onboarding.', skills: 'Reporting' }
+  const context = { brief, agent: prepareAgent(brief) }
+  const question = 'How do compilers work?'
+  const payload = cloudPrompt(context, question)
+  expect(payload).toMatchObject({ question, candidateFacts: [], jobRequirements: 'Reporting / Maintain reports.' })
+  expect(JSON.parse(buildInput(context, question))).toEqual(payload)
 })

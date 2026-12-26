@@ -1,8 +1,13 @@
-import { useEffect, useState } from 'react'
+import { invoke } from '@tauri-apps/api/core'
+import { useAudio, type Source } from './audio'
+import { useSlots } from '../meetings/useSlots'
+import { useMeetings } from '../meetings/meetings'
+import { useModelSetup, retrySetup } from '../meetings/modelSetup'
+import { useEffect, useMemo, useState } from 'react'
 import { emptyBrief, prepareAgent } from '@/features/meetings/agent'
 import { Overlay } from '@/features/meetings/Overlay'
 
-// Keep the screen-share check independent of the candidate's meeting history.
+// Default to a synthetic brief. A selected brief is used only for the test.
 const brief = {
   ...emptyBrief,
   role: 'data engineer',
@@ -23,5 +28,85 @@ function TestTitle() {
 }
 
 export function ShareCheck({ close }: { close: () => void }) {
-  return <Overlay meeting={sample} title={<TestTitle />} onEnd={close} />
+  const { phase, supported, busy, control } = useAudio()
+  const { status, starting } = useModelSetup()
+  const { slots } = useSlots()
+  const meetings = useMeetings(state => state.meetings)
+  const [devices, setDevices] = useState<[Source, string][] | null>(null)
+  const [selected, setSelected] = useState('')
+  const [briefId, setBriefId] = useState('')
+  const [provider, setProvider] = useState('local')
+  const [loading, setLoading] = useState(false)
+  const cloud = provider !== 'local'
+  const active = phase !== 'idle'
+  const source = devices?.find(([m]) => m.stamp === selected)?.[0]
+  const meeting = useMemo(() => ({
+    ...(meetings.find(m => m.id === briefId) ?? sample),
+    localAI: !!status?.answers,
+    cloudSlots: cloud ? slots : undefined,
+    cloudModel: provider === '120b' ? '120b' as const : '20b' as const,
+  }), [briefId, meetings, status?.answers, cloud, slots, provider])
+
+  async function listInputs() {
+    setLoading(true)
+    setSelected('')
+    try {
+      const result = await invoke<[Source, string][]>('test_microphones')
+      setDevices(result ?? [])
+    } catch {
+      setDevices([])
+    } finally { setLoading(false) }
+  }
+
+  const controls = supported ? (
+    <div className="mic-test">
+      {active ? (
+        <span role="status">{phase === 'error' ? 'Microphone stopped. Check input permissions and transcription setup.'
+          : phase === 'paused' ? 'Microphone paused'
+          : phase === 'starting' ? 'Starting microphone...'
+          : 'Microphone on'}{cloud ? ' / Groq ' + provider.toUpperCase() : ' / Local AI'}</span>
+      ) : devices === null ? (
+        <button disabled={loading || busy} onClick={() => void listInputs()}>Test microphone</button>
+      ) : (
+        <>
+          <div className="mic-fields">
+            <select aria-label="Test microphone" value={selected} onChange={e => setSelected(e.target.value)}>
+              <option value="">{devices.length ? 'Select microphone' : 'No inputs found'}</option>
+              {devices.map(([m, name], i) => <option key={m.stamp} value={m.stamp}>{i+1}. {name}</option>)}
+            </select>
+            <button disabled={loading || busy} onClick={() => void listInputs()}>Refresh</button>
+          </div>
+          <div className="mic-fields">
+            <select aria-label="Test brief" value={briefId} onChange={e => setBriefId(e.target.value)}>
+              <option value="">Sample brief</option>
+              {meetings.filter(m => !m.ended).map(m => <option key={m.id} value={m.id} disabled={m.preparation !== 'ready'}>{m.brief.role}</option>)}
+            </select>
+            <select aria-label="Test answer model" value={provider} onChange={e => setProvider(e.target.value)}>
+              <option value="local">Local AI</option>
+              <option value="20b">Groq 20B</option>
+              <option value="120b">Groq 120B</option>
+            </select>
+          </div>
+          <span>Use invented questions with permission. Audio stays local. {cloud
+            ? slots.length ? 'Groq receives detected questions, selected resume excerpts and a short job summary. Charges may apply.' : 'Add a Groq key in Preferences > Models first.'
+            : 'Answers stay on this device.'}</span>
+          {(!status?.speech || (!cloud && !status?.answers)) ? (
+            <button disabled={starting || status?.running} onClick={() => void retrySetup()}>
+              {starting || status?.running ? 'Installing models...' : 'Download local models'}
+            </button>
+          ) : (
+            <button disabled={!source || busy || loading || (cloud && !slots.length)}
+              onClick={() => { if (source) void control('test_mic', source, true) }}>
+              {cloud ? 'Allow Groq and start microphone' : 'Start microphone'}
+            </button>
+          )}
+        </>
+      )}
+    </div>
+  ) : null
+
+  return <Overlay meeting={meeting} title={<TestTitle />} testControls={controls} onEnd={async () => {
+    if (useAudio.getState().phase !== 'idle' || useAudio.getState().busy) await control('stop')
+    close()
+  }} />
 }

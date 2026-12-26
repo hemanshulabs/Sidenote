@@ -2,13 +2,15 @@ import { invoke } from '@tauri-apps/api/core'
 import { create } from 'zustand'
 import { getRuntimeInfo } from '@/lib/runtime'
 
-export type Source = { kind: 'meet' | 'zoom'; pid: number; stamp: string }
+export type Source = { kind: 'meet' | 'zoom' | 'microphone'; pid: number; stamp: string }
 export type Phase = 'idle' | 'starting' | 'live' | 'paused' | 'error'
-type Action = 'start' | 'pause' | 'resume' | 'stop'
+type Action = 'test_mic' | 'start' | 'pause' | 'resume' | 'stop'
 type Status = { speech?: boolean; question?: string | null; phase: Phase; source: Source | null; level: number; error: string | null }
 const idle: Status = { speech: false, question: null, phase: 'idle', source: null, level: 0, error: null }
 
 const messages: Record<string, string> = {
+  mic_lost: 'Microphone unavailable. Check Windows microphone permissions and select your input again.',
+  speech_missing: 'Finish local transcription setup first.',
   permission: 'Confirm you have permission to capture meeting audio.',
   chrome_missing: 'Install Google Chrome to open Meet from Sidenote.',
   launch_failed: 'We couldn’t open Meet. Close any Meet window opened by Sidenote and try again.',
@@ -24,7 +26,7 @@ export function message(code: unknown) {
     ? messages[code] : 'Audio controls are unavailable. Restart Sidenote and try again.'
 }
 
-export const sourceName = (source: Source) => source.kind === 'meet' ? 'Google Meet' : 'Zoom'
+export const sourceName = (source: Source) => source.kind === 'microphone' ? 'Test microphone' : source.kind === 'meet' ? 'Google Meet' : 'Zoom'
 export const phaseLabel = { idle: 'Off', starting: 'Starting', live: 'Listening', paused: 'Paused', error: 'Stopped' }
 
 interface AudioStore extends Status {

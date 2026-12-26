@@ -638,3 +638,23 @@ body:has(.overlay-stage[data-desktop="true"]) {
     transition: none;
   }
 }
+
+.mic-test {
+  display: grid;
+  gap: 7px;
+  background: #202127;
+  color: #f5f5f6;
+  border-radius: 8px;
+  font: 12px/1.4 system-ui, sans-serif;
+  padding: 8px;
+  margin-bottom: 10px;
+}
+.mic-fields { display: flex; gap: 6px; min-width: 0; }
+.mic-test select, .mic-test button {
+  border: 1px solid #555760;
+  border-radius: 5px;
+  background: #30323b;
+  color: inherit;
+  padding: 5px;
+}
+.mic-test select { min-width: 0; flex: 1; }

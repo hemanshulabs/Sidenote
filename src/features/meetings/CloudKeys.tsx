@@ -25,9 +25,23 @@ export function CloudKeys() {
   return (
     <section className="divide-y divide-[var(--border-subtle)] text-[12px]">
       <div className="flex flex-wrap items-start justify-between gap-4 pb-5">
-        <div className="space-y-1">
+        <div className="max-w-lg space-y-1">
           <h3 className="text-[12.5px] font-medium text-foreground">Local AI</h3>
-          <p className="text-[12px] text-muted-foreground">Qwen 2.5 0.5B runs on your device. No API key required.</p>
+          <p className="text-[12px] leading-5 text-muted-foreground">
+            Qwen 2.5 0.5B Instruct runs on your device to draft answers from your meeting brief. No API key required.
+          </p>
+        </div>
+        <span className="rounded-[5px] border border-[var(--border-popover)] px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+          On device
+        </span>
+      </div>
+
+      <div className="flex flex-wrap items-start justify-between gap-4 py-5">
+        <div className="max-w-lg space-y-1">
+          <h3 className="text-[12.5px] font-medium text-foreground">Speech recognition</h3>
+          <p className="text-[12px] leading-5 text-muted-foreground">
+            Whisper.cpp (English tiny) and Silero VAD transcribe selected meeting audio locally while your microphone stays off.
+          </p>
         </div>
         <span className="rounded-[5px] border border-[var(--border-popover)] px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
           On device
@@ -39,7 +53,7 @@ export function CloudKeys() {
           <div className="max-w-lg space-y-1">
             <h3 className="text-[12.5px] font-medium text-foreground">Cloud AI &middot; Groq</h3>
             <p className="text-[12px] leading-5 text-muted-foreground">
-              Add a Groq key to use GPT-OSS 20B with permission for individual meetings. Your Groq plan determines limits and charges.
+              Add a Groq key to use GPT-OSS 20B or 120B with permission for individual meetings. Your Groq plan determines limits and charges.
             </p>
             <p className="text-[11.5px] leading-5 text-muted-foreground">
               Cloud AI tries saved keys in order when a key is rate limited or rejected, then falls back to this device. Keys stay in Windows Credential Manager. Use one key per independently authorized organization. Keys in the same organization share limits.

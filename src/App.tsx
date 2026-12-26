@@ -4,8 +4,9 @@ import { isTauri } from '@tauri-apps/api/core'
 import { CalendarDays, FileText, Headphones, Menu, Moon, Plus, Settings2, ShieldCheck, SlidersHorizontal, Sun, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { About } from '@/components/About'
+import { FeedbackDialog } from '@/components/FeedbackDialog'
 import { NewTabView } from '@/components/NewTabView'
-import { SponsorButton } from '@/components/Popovers'
+import { FeedbackButton, SponsorButton, WhatsNewButton } from '@/components/Popovers'
 import { ReleaseCarouselModal } from '@/components/ReleaseCarouselModal'
 import { WHATS_NEW_SEEN_KEY } from '@/lib/whatsNew'
 import { SecondaryView } from '@/components/SecondaryViews'
@@ -45,6 +46,7 @@ export function App() {
   const [unfinished, setUnfinished] = useState<string | null>(null)
   const [appVersion, setAppVersion] = useState(APP_VERSION)
   const [highlights, setHighlights] = useState<{ open: boolean; slide: number }>({ open: false, slide: 0 })
+  const [feedbackOpen, setFeedbackOpen] = useState(false)
   const failed = useStorage(state => state.failed)
 
   useEffect(() => {
@@ -264,7 +266,13 @@ export function App() {
 
         <div className="flex items-center gap-1 pr-2">
           <CaptureControls />
+          <WhatsNewButton
+            onOpenHighlights={slide => setHighlights({ open: true, slide })}
+            onOpenShortcuts={() => handleSelectNav('shortcuts')}
+          />
+          <FeedbackButton onClick={() => setFeedbackOpen(true)} />
           <SponsorButton />
+          <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-[var(--border-strong)]" />
           <Tooltip label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} side="bottom">
             <Button
               variant="ghost"
@@ -312,7 +320,6 @@ export function App() {
                 setRecent(meeting)
               }}
               onNewMeeting={() => setQuickNew(true)}
-              onOpenHighlights={slide => setHighlights({ open: true, slide })}
               onCloseMobile={() => setSidebarOpen(false)}
             />
 
@@ -367,6 +374,7 @@ export function App() {
         initialIndex={highlights.slide}
         onClose={closeHighlights}
       />
+      <FeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} />
     </div>
   )
 }

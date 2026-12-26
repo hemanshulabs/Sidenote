@@ -88,7 +88,7 @@ export function NewTabView({ modalOpen = false, onNewMeeting, onBrowseAll, onOpe
                 onClick={() => onOpenMeeting(meeting)}
                 className="flex w-full items-center gap-4 rounded-[6px] p-1.5 text-left transition-colors hover:bg-[var(--bg-hover)]"
               >
-                <MeetingThumb meeting={meeting} />
+                <MeetingThumb />
                 <span className="min-w-0 flex-1 truncate text-[12.5px] font-medium text-foreground">
                   {meeting.brief.role}
                 </span>

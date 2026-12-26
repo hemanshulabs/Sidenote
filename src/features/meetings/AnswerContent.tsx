@@ -42,7 +42,7 @@ export const AnswerContent = memo(function AnswerContent({ text, question, writi
       if (closed) i++
       blocks.push(<div className="snippet" key={index}>
         <div className="snippet-bar"><span>{label}</span>
-          <span>{!closed && !writing ? 'Incomplete snippet' : writing ? 'Writing…' : 'Unverified'}</span>
+          <span>{writing ? 'Writing…' : closed ? 'Not run' : 'Incomplete snippet'}</span>
         </div>
         <pre tabIndex={0} aria-label={label + ' code'}><code>{code}</code></pre>
       </div>)

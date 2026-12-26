@@ -50,7 +50,7 @@ test('automatic check, deliberate installation, recovery and Groq setup link', a
   await page.getByRole('link', { name: 'Sponsor' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-sponsor', 'opened')
   await button('Preferences').click()
-  await button('Models & API keys').click()
+  await button('Models').click()
   const link = page.getByRole('link', { name: /Create a Groq API key/ })
   await expect(link).toHaveAttribute('href', 'https://console.groq.com/keys')
   await expect(link.getByText('https://console.groq.com/keys', { exact: true })).toBeVisible()

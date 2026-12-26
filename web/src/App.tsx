@@ -119,6 +119,10 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
+    const metaTheme = document.querySelector('meta[name="theme-color"]')
+    if (metaTheme) {
+      metaTheme.setAttribute('content', theme === 'dark' ? '#000000' : '#ffffff')
+    }
   }, [theme])
 
   useEffect(() => {
@@ -206,7 +210,7 @@ export function App() {
 
   return (
     <div className="flex min-h-screen flex-col bg-workspace text-foreground">
-      <header className="sticky top-0 z-40 h-14 border-b border-[var(--border-strong)] bg-background">
+      <header className="site-header sticky top-0 z-40 h-14">
         <div className="mx-auto flex h-full max-w-[1180px] items-center justify-between gap-4 px-5 sm:px-8">
           <div className="flex min-w-0 items-center gap-4 lg:flex-1">
             <button
@@ -249,11 +253,11 @@ export function App() {
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              className="flex h-9 w-[260px] items-center gap-2.5 rounded-[6px] border border-[var(--border-btn-secondary)] bg-workspace px-3 text-[13.5px] text-muted transition-[border-color,color,background-color] duration-120 hover:border-[var(--border-popover)] hover:text-foreground"
+              className="flex h-8 w-[240px] items-center gap-2 rounded-[6px] border border-[var(--border-strong)] bg-elevated px-2.5 text-[13px] text-muted transition-colors duration-120 hover:border-[var(--border-popover)] hover:text-foreground"
             >
-              <Search size={14} className="shrink-0" />
+              <Search size={13.5} className="shrink-0 text-muted" />
               <span className="truncate">Search…</span>
-              <span className="ml-auto rounded-[4px] border border-[var(--border-subtle)] px-1.5 py-0.5 font-sans text-[11px] leading-none text-muted">
+              <span className="ml-auto rounded-[4px] border border-[var(--border-subtle)] bg-workspace px-1.5 py-0.5 font-sans text-[10.5px] leading-none text-muted">
                 Ctrl+K
               </span>
             </button>
@@ -319,7 +323,7 @@ export function App() {
                         onClick={() => openLanding(item.hash)}
                         className={
                           active
-                            ? 'flex w-full items-center rounded-[5px] bg-[var(--accent-blue)] px-3 py-2 text-left text-[14px] font-medium text-white'
+                            ? 'flex w-full items-center rounded-[5px] border border-[var(--accent-select-border)] bg-[var(--accent-select-bg)] px-3 py-2 text-left text-[14px] font-medium text-[var(--accent-select-fg)]'
                             : 'flex w-full items-center rounded-[5px] px-3 py-2 text-left text-[14px] font-medium text-foreground hover:bg-[var(--bg-hover)]'
                         }
                       >
@@ -350,11 +354,11 @@ export function App() {
               aria-current={page === 'download' ? 'page' : undefined}
               className={
                 page === 'download'
-                  ? 'surface-btn inline-flex h-8 items-center gap-2 rounded-[6px] px-3.5 text-[13.5px] font-medium whitespace-nowrap'
-                  : 'primary-btn inline-flex h-8 items-center gap-2 rounded-[6px] px-3.5 text-[13.5px] font-medium whitespace-nowrap'
+                  ? 'primary-btn inline-flex h-8 items-center gap-1.5 rounded-[6px] px-3.5 text-[13px] font-medium whitespace-nowrap'
+                  : 'white-btn inline-flex h-8 items-center gap-1.5 rounded-[6px] px-3.5 text-[13px] font-medium whitespace-nowrap'
               }
             >
-              <Download size={14} className="hidden sm:block" />
+              <Download size={13.5} className="hidden sm:block" />
               <span>Download</span>
             </button>
           </div>
@@ -370,35 +374,30 @@ export function App() {
             {updates.release && dismissedTag !== updates.release.tag && (
               <aside
                 aria-label="Latest release announcement"
-                className="border-b border-[var(--border-subtle)] bg-card-inset"
+                className="banner-strip"
               >
-                <div className="mx-auto flex min-h-10 max-w-[1180px] items-center justify-between gap-2 px-4 py-1.5 sm:gap-3 sm:px-8">
-                  <span aria-hidden="true" className="hidden size-7 shrink-0 sm:block" />
+                <div className="mx-auto flex min-h-9 max-w-[1180px] items-center justify-between gap-2 px-4 py-1.5 sm:gap-3 sm:px-8">
+                  <span aria-hidden="true" className="hidden size-6 shrink-0 sm:block" />
 
                   <a
                     href={updates.release?.notes ?? releaseUrl + '/latest'}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="group flex min-w-0 flex-1 flex-wrap items-center justify-start gap-x-2.5 gap-y-1 text-[12.5px] leading-5 tracking-[-0.01em] sm:justify-center sm:text-[13px]"
+                    className="group flex min-w-0 flex-1 flex-wrap items-center justify-start gap-x-2.5 gap-y-1 text-[12.5px] leading-5 sm:justify-center"
                   >
-                    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-[5px] border border-[var(--border-popover)] bg-elevated px-2 py-0.5 text-[11.5px] font-medium tabular-nums text-foreground transition-colors group-hover:border-[var(--accent-toggle)] sm:text-[12px]">
-                      <span aria-hidden="true" className="leading-none">🎉</span>
-                      <span>{updates.release ? updates.release.tag : 'New'}</span>
+                    <span className="font-medium tabular-nums text-[var(--accent-text)]">
+                      {updates.release.tag}
                     </span>
 
-                    <span className="shrink-0 font-medium text-foreground">
-                      New version released
-                    </span>
+                    <span aria-hidden="true" className="h-3 w-px shrink-0 bg-[var(--border-strong)]" />
 
-                    <span aria-hidden="true" className="hidden h-3.5 w-px shrink-0 bg-[var(--border-strong)] lg:block" />
-
-                    <span className="hidden truncate font-normal text-muted lg:inline">
+                    <span className="truncate font-normal text-muted transition-colors group-hover:text-foreground">
                       Smoother overlay sizing, Preferences preview &amp; multi-OS installers
                     </span>
 
-                    <span className="inline-flex shrink-0 items-center gap-1 font-medium text-foreground underline decoration-[var(--border-popover)] underline-offset-4 transition-colors group-hover:decoration-foreground">
+                    <span className="inline-flex shrink-0 items-center gap-1 font-medium text-foreground">
                       <span>Release notes</span>
-                      <ArrowRight size={13} className="transition-transform duration-150 ease-[var(--ease-out)] group-hover:translate-x-0.5" />
+                      <ArrowRight size={12.5} className="transition-transform duration-150 group-hover:translate-x-0.5" />
                     </span>
                   </a>
 
@@ -415,76 +414,95 @@ export function App() {
                         // Ignore unavailable storage.
                       }
                     }}
-                    className="grid size-7 shrink-0 place-items-center rounded-[6px] text-muted transition-[color,background-color,transform] duration-120 hover:bg-[var(--bg-hover)] hover:text-foreground motion-safe:active:scale-[0.96]"
+                    className="grid size-6 shrink-0 place-items-center rounded-[5px] text-muted transition-colors hover:bg-[var(--bg-hover)] hover:text-foreground"
                   >
-                    <X size={14} />
+                    <X size={13.5} />
                   </button>
                 </div>
               </aside>
             )}
 
-            <section className="mx-auto max-w-[1180px] px-5 pt-14 pb-16 sm:px-8 sm:pt-20 sm:pb-20">
-              <div className="mx-auto max-w-[780px] text-center">
-                <h1 className="text-[38px] font-medium leading-[1.06] tracking-[-0.035em] text-balance text-foreground sm:text-[54px] lg:text-[62px]">
-                  Bring your experience into the conversation
-                </h1>
-
-                <p className="mx-auto mt-5 max-w-[600px] text-[16.5px] leading-[1.6] text-balance text-muted sm:text-[18.5px]">
-                  Sidenote listens to selected Google Meet playback, detects questions locally and drafts concise answers from your brief.
-                </p>
-
-                <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-                  <button
-                    type="button"
-                    onClick={openDownload}
-                    className="primary-btn inline-flex h-11 items-center gap-2.5 rounded-[7px] px-5 text-[14.5px] font-medium whitespace-nowrap"
+            <section className="canvas-grid border-b border-[var(--border-subtle)]">
+              <div className="mx-auto max-w-[1180px] px-5 pt-16 pb-16 sm:px-8 sm:pt-24 sm:pb-20">
+                <div className="mx-auto max-w-[780px] text-center">
+                  <h1
+                    style={bootReady ? { animationDelay: '0ms' } : undefined}
+                    className={`${bootReady ? 'fade-in ' : ''}text-[38px] font-medium leading-[1.08] tracking-[-0.035em] text-balance text-foreground sm:text-[56px] lg:text-[62px]`}
                   >
-                    <span>Download Sidenote</span>
-                    <ArrowRight size={16} />
-                  </button>
+                    Bring your experience{' '}
+                    <span className="text-muted">into the conversation</span>
+                  </h1>
 
-                  <a
-                    href={repoUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="surface-btn inline-flex h-11 items-center gap-2 rounded-[7px] px-5 text-[14.5px] font-medium whitespace-nowrap"
+                  <p
+                    style={bootReady ? { animationDelay: '55ms' } : undefined}
+                    className={`${bootReady ? 'fade-in ' : ''}mx-auto mt-5 max-w-[580px] text-[16px] leading-[1.6] text-balance text-muted sm:text-[17.5px]`}
                   >
-                    <Star size={15} />
-                    <span>Give us a star</span>
-                  </a>
+                    Sidenote listens to selected Google Meet playback, detects questions locally and drafts concise answers from your brief.
+                  </p>
 
-                  <a
-                    href={`${repoUrl}/issues`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="surface-btn inline-flex h-11 items-center gap-2 rounded-[7px] px-5 text-[14.5px] font-medium whitespace-nowrap"
+                  <div
+                    style={bootReady ? { animationDelay: '105ms' } : undefined}
+                    className={`${bootReady ? 'fade-in ' : ''}mt-8 flex flex-wrap items-center justify-center gap-3`}
                   >
-                    <GitPullRequest size={15} />
-                    <span>Contribute</span>
-                  </a>
+                    <button
+                      type="button"
+                      onClick={openDownload}
+                      className="primary-btn inline-flex h-10 items-center gap-2 rounded-[6px] px-5 text-[14px] font-medium whitespace-nowrap"
+                    >
+                      <span>Download Sidenote</span>
+                      <ArrowRight size={15} />
+                    </button>
+
+                    <a
+                      href={repoUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="white-btn inline-flex h-10 items-center gap-2 rounded-[6px] px-4.5 text-[14px] font-medium whitespace-nowrap"
+                    >
+                      <Star size={14} />
+                      <span>Give us a star</span>
+                    </a>
+
+                    <a
+                      href={`${repoUrl}/issues`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group inline-flex h-10 items-center gap-1.5 px-3 text-[14px] font-medium text-muted whitespace-nowrap transition-colors hover:text-foreground"
+                    >
+                      <GitPullRequest size={14} />
+                      <span>Contribute</span>
+                    </a>
+                  </div>
                 </div>
-              </div>
 
-              <div className="mt-12 sm:mt-16">
-                <div className="overflow-hidden rounded-[10px] border border-[var(--border-popover)] bg-background">
-                  <img
-                    ref={heroImgRef}
-                    src="/sidenote.png"
-                    alt="Sidenote desktop app showing the Meetings workspace, sidebar navigation, and setup checklist"
-                    width={1920}
-                    height={1080}
-                    fetchPriority="high"
-                    className="block h-auto w-full"
-                  />
+                <div
+                  style={bootReady ? { animationDelay: '150ms' } : undefined}
+                  className={`${bootReady ? 'fade-in ' : ''}mt-14 sm:mt-16`}
+                >
+                  <div className="mb-2 flex items-center justify-between px-0.5 text-[11.5px] text-[var(--fg-subtle)]">
+                    <span className="truncate">Sidenote · Desktop Workspace</span>
+                    <span className="hidden tabular-nums sm:inline">Windows · macOS · Linux</span>
+                  </div>
+                  <div className="artboard-frame overflow-hidden rounded-[8px]">
+                    <img
+                      ref={heroImgRef}
+                      src="/sidenote.png"
+                      alt="Sidenote desktop app showing the Meetings workspace, sidebar navigation, and setup checklist"
+                      width={1920}
+                      height={1080}
+                      fetchPriority="high"
+                      className="block h-auto w-full"
+                    />
+                  </div>
+                  <p className="mt-4 text-center text-[13px] leading-6 text-muted">
+                    Use Sidenote only when everyone agrees to transcription and the interviewer permits AI assistance.
+                  </p>
                 </div>
-                <p className="mt-4 text-center text-[13px] leading-6 text-muted">
-                  Use Sidenote only when everyone agrees to transcription and the interviewer permits AI assistance.
-                </p>
               </div>
             </section>
 
             <section id="features" className="mx-auto max-w-[1180px] scroll-mt-16 px-5 sm:px-8">
-              <div className="border-t border-[var(--border-subtle)] py-16 sm:py-20">
+              <div className="py-16 sm:py-20">
                 <div className="border-b border-[var(--border-subtle)] pb-6">
                   <h2 className="text-[30px] font-medium leading-[1.15] tracking-[-0.03em] text-foreground sm:text-[38px]">
                     Features
@@ -500,20 +518,27 @@ export function App() {
                     return (
                       <article
                         key={item.id}
-                        style={bootReady ? { animationDelay: `${idx * 35}ms` } : undefined}
-                        className={`${bootReady ? 'card-enter ' : ''}flex flex-col rounded-[8px] border border-[var(--border-card)] bg-elevated p-1.5 transition-colors duration-150 hover:border-[var(--accent-toggle)]`}
+                        style={bootReady ? { animationDelay: `${idx * 30}ms` } : undefined}
+                        className={`${bootReady ? 'card-enter ' : ''}group flex flex-col rounded-[8px] border border-[var(--border-card)] bg-elevated p-1.5 transition-colors duration-150 hover:border-[var(--accent)]`}
                       >
                         <div className="flex items-center justify-between gap-3 px-3.5 pt-3 pb-3.5">
                           <div className="flex min-w-0 items-center gap-2.5">
-                            <Icon size={16} strokeWidth={1.7} className="shrink-0 text-muted" aria-hidden="true" />
-                            <h3 className="truncate text-[15.5px] font-medium text-foreground">{item.title}</h3>
+                            <Icon
+                              size={16}
+                              strokeWidth={1.7}
+                              className="shrink-0 text-muted transition-colors duration-150 group-hover:text-[var(--accent-text)]"
+                              aria-hidden="true"
+                            />
+                            <h3 className="truncate text-[15.5px] font-medium text-foreground">
+                              {item.title}
+                            </h3>
                           </div>
-                          <span className="text-[12.5px] tabular-nums text-muted">
+                          <span className="text-[12.5px] tabular-nums text-[var(--fg-subtle)]">
                             0{idx + 1}
                           </span>
                         </div>
 
-                        <div className="flex min-h-[136px] flex-1 flex-col justify-between gap-5 rounded-[5px] bg-card-inset p-5">
+                        <div className="flex min-h-[136px] flex-1 flex-col justify-between gap-5 rounded-[5px] border border-[var(--border-subtle)] bg-card-inset p-5">
                           <p className="text-[14.5px] leading-[1.65] text-muted">
                             {item.description}
                           </p>
@@ -538,39 +563,37 @@ export function App() {
               </div>
             </section>
 
-            <section className="mx-auto max-w-[1180px] px-5 sm:px-8">
-              <div className="border-t border-[var(--border-subtle)] py-16 sm:py-20">
-                <div className="flex flex-col gap-6 rounded-[10px] border border-[var(--border-strong)] bg-elevated p-7 sm:flex-row sm:items-center sm:justify-between sm:p-10">
-                  <div className="flex items-start gap-4">
-                    <img src="/sidenote.svg" alt="" width={44} height={44} className="mt-0.5 size-11 shrink-0" />
-                    <div className="min-w-0">
-                      <h2 className="text-[24px] font-medium leading-[1.2] tracking-[-0.025em] text-foreground sm:text-[28px]">
-                        Start with your next interview
-                      </h2>
-                      <p className="mt-2 max-w-[480px] text-[15px] leading-[1.6] text-muted">
-                        Set up Sidenote on Windows, macOS, or Linux and prepare your brief before your call.
-                      </p>
-                    </div>
+            <section className="border-t border-[var(--border-subtle)] bg-background">
+              <div className="mx-auto flex max-w-[1180px] flex-col gap-6 px-5 py-14 sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:py-16">
+                <div className="flex items-start gap-4">
+                  <img src="/sidenote.svg" alt="" width={40} height={40} className="mt-0.5 size-10 shrink-0 rounded-[10px]" />
+                  <div className="min-w-0">
+                    <h2 className="text-[24px] font-medium leading-[1.2] tracking-[-0.025em] text-foreground sm:text-[28px]">
+                      Start with your next interview
+                    </h2>
+                    <p className="mt-1.5 max-w-[480px] text-[14.5px] leading-[1.6] text-muted">
+                      Set up Sidenote on Windows, macOS, or Linux and prepare your brief before your call.
+                    </p>
                   </div>
+                </div>
 
-                  <div className="flex shrink-0 flex-wrap items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={openDownload}
-                      className="primary-btn inline-flex h-11 items-center gap-2 rounded-[7px] px-5 text-[14.5px] font-medium whitespace-nowrap"
-                    >
-                      <span>Download Sidenote</span>
-                      <ArrowRight size={15} />
-                    </button>
-                    <a
-                      href={updates.release?.notes ?? releaseUrl + '/latest'}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="surface-btn inline-flex h-11 items-center gap-2 rounded-[7px] px-5 text-[14.5px] font-medium whitespace-nowrap"
-                    >
-                      <span>Release notes</span>
-                    </a>
-                  </div>
+                <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={openDownload}
+                    className="primary-btn inline-flex h-10 items-center gap-2 rounded-[6px] px-5 text-[14px] font-medium whitespace-nowrap"
+                  >
+                    <span>Download Sidenote</span>
+                    <ArrowRight size={14} />
+                  </button>
+                  <a
+                    href={updates.release?.notes ?? releaseUrl + '/latest'}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="white-btn inline-flex h-10 items-center gap-2 rounded-[6px] px-4.5 text-[14px] font-medium whitespace-nowrap"
+                  >
+                    <span>Release notes</span>
+                  </a>
                 </div>
               </div>
             </section>
@@ -593,7 +616,7 @@ export function App() {
               <p className="max-w-[300px] text-[13.5px] leading-[1.6] text-muted">
                 Local-first interview assistant for Windows, macOS, and Linux. Built for sessions where AI assistance is permitted.
               </p>
-              <p className="inline-flex items-center gap-2 rounded-[5px] border border-[var(--border-popover)] px-2.5 py-0.5 text-[12px] font-medium tabular-nums text-foreground/85">
+              <p className="inline-flex items-center gap-2 text-[12.5px] tabular-nums text-muted">
                 <span className="size-1.5 rounded-full bg-[var(--ready)]" aria-hidden="true" />
                 {updates.release ? `${updates.release.tag} · Windows · macOS · Linux` : 'Windows · macOS · Linux'}
               </p>

@@ -336,7 +336,7 @@ export function AudioSources({ back, preflight }: { back: () => void; preflight:
             </span>
           </div>
           <p className="text-[11.5px] leading-5 text-muted-foreground">
-            Share your screen with a test partner. Ask if they can see the sample answer or timer.
+            Check the sample overlay or start a microphone test. Your microphone stays off until you select an input and start it.
           </p>
           {!idle && (
             <p className="pt-1 text-[11.5px] text-muted-foreground">

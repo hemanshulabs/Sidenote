@@ -24,6 +24,8 @@ pub struct Brief {
     skills: String,
     experience: String,
     resume: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    memory: String,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -38,6 +40,10 @@ struct Skill {
 pub struct Profile {
     skills: Vec<Skill>,
     highlights: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    revision: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    vectors: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -74,6 +80,11 @@ pub enum Change {
         id: String,
         brief: Brief,
         profile: Profile,
+    },
+    Index {
+        id: String,
+        revision: Option<String>,
+        vectors: String,
     },
     Finish {
         id: String,
@@ -206,7 +217,9 @@ fn write(db: &mut Connection, change: Change) -> Result<()> {
         Change::Prepare { id, brief, profile } => {
             if !valid_meeting_id(&id)
                 || brief.role.trim().is_empty()
-                || brief.resume.trim().is_empty()
+                || (brief.resume.trim().is_empty() && brief.description.trim().is_empty())
+                || brief.memory.encode_utf16().count() > 4000
+                || profile.vectors.is_some()
                 || serde_json::to_vec(&brief)?.len() > 500_000
                 || serde_json::to_vec(&profile)?.len() > 500_000
             {
@@ -218,6 +231,30 @@ fn write(db: &mut Connection, change: Change) -> Result<()> {
             tx.execute("INSERT INTO agents(meeting_id,version,profile) VALUES(?1,1,?2)
                 ON CONFLICT(meeting_id) DO UPDATE SET version=excluded.version, profile=excluded.profile",
                 params![id,seal(&profile)?])?
+        }
+        Change::Index {
+            id,
+            revision,
+            vectors,
+        } => {
+            if !valid_meeting_id(&id) || vectors.is_empty() || vectors.len() > 1_000_000 {
+                return Err(ERROR.into());
+            }
+            // A late worker cannot insert a deleted row or overwrite a newer brief.
+            let blob: Vec<u8> = tx.query_row(
+                "SELECT profile FROM agents WHERE meeting_id=?1",
+                [&id],
+                |r| r.get(0),
+            )?;
+            let mut profile: Profile = decode(blob)?;
+            if profile.revision != revision {
+                return Err(ERROR.into());
+            }
+            profile.vectors = Some(vectors);
+            tx.execute(
+                "UPDATE agents SET profile=?1 WHERE meeting_id=?2",
+                params![seal(&profile)?, id],
+            )?
         }
         Change::Finish { id } => {
             if !valid_meeting_id(&id) {
@@ -303,6 +340,7 @@ mod tests {
                 skills: "SQL".into(),
                 experience: "Two years".into(),
                 resume: text.into(),
+                memory: String::new(),
             },
             profile: Profile {
                 skills: vec![Skill {
@@ -310,8 +348,43 @@ mod tests {
                     mentioned: true,
                 }],
                 highlights: vec![text.into()],
+                revision: None,
+                vectors: None,
             },
         }
+    }
+
+    #[test]
+    fn vector_writes_are_scoped_to_a_live_revision() {
+        let mut db = open(std::path::Path::new(":memory:")).unwrap();
+        let update = || Change::Index {
+            id: ID.into(),
+            revision: None,
+            vectors: "synthetic-vector-marker".into(),
+        };
+        write(&mut db, sample("Synthetic brief")).unwrap();
+        write(&mut db, update()).unwrap();
+        let blob: Vec<u8> = db
+            .query_row("SELECT profile FROM agents", [], |r| r.get(0))
+            .unwrap();
+        assert!(!blob.windows(23).any(|w| w == b"synthetic-vector-marker"));
+        assert_eq!(
+            load(&mut db).unwrap().meetings[0]
+                .profile
+                .vectors
+                .as_deref(),
+            Some("synthetic-vector-marker")
+        );
+        let mut edit = sample("Synthetic update");
+        if let Change::Prepare { profile, .. } = &mut edit {
+            profile.revision = Some("next".into());
+        }
+        write(&mut db, edit).unwrap();
+        assert!(write(&mut db, update()).is_err());
+        assert!(load(&mut db).unwrap().meetings[0].profile.vectors.is_none());
+        write(&mut db, Change::Delete { id: ID.into() }).unwrap();
+        assert!(write(&mut db, update()).is_err());
+        assert!(load(&mut db).unwrap().meetings.is_empty());
     }
 
     #[test]
@@ -326,7 +399,11 @@ mod tests {
         ));
         let mut db = open(&path).unwrap();
         let marker = "Synthetic SQL fixture";
-        write(&mut db, sample(marker)).unwrap();
+        let mut initial = sample(marker);
+        if let Change::Prepare { brief, .. } = &mut initial {
+            brief.memory = "Synthetic fact marker".into();
+        }
+        write(&mut db, initial).unwrap();
         write(&mut db, Change::Finish { id: ID.into() }).unwrap();
         write(
             &mut db,
@@ -346,6 +423,10 @@ mod tests {
         drop(db);
         assert!(!std::fs::read(&path)
             .unwrap()
+            .windows(b"Synthetic fact marker".len())
+            .any(|part| part == b"Synthetic fact marker"));
+        assert!(!std::fs::read(&path)
+            .unwrap()
             .windows(marker.len())
             .any(|part| part == marker.as_bytes()));
         let mut db = open(&path).unwrap();
@@ -353,6 +434,7 @@ mod tests {
         let meeting = &data.meetings[0];
         assert!(meeting.ended);
         assert_eq!(meeting.brief.resume, marker);
+        assert_eq!(meeting.brief.memory, "Synthetic fact marker");
         assert_eq!(meeting.profile.highlights[0], marker);
         let prefs = data.preferences.unwrap();
         assert!(prefs.privacy_reviewed && prefs.share_verified && !prefs.audio_tested);
@@ -360,6 +442,7 @@ mod tests {
         write(&mut db, sample("Updated")).unwrap();
         let data = load(&mut db).unwrap();
         assert!(!data.meetings[0].ended);
+        assert!(data.meetings[0].brief.memory.is_empty());
         assert_eq!(data.meetings[0].profile.highlights[0], "Updated");
         write(&mut db, Change::Delete { id: ID.into() }).unwrap();
         assert_eq!(

@@ -22,6 +22,19 @@ fn controls_fail_closed() {
         engine.change("start", Some(fake), true).unwrap_err(),
         "source_lost"
     );
+    let mic = Source {
+        kind: "microphone".into(),
+        pid: 0,
+        stamp: "invalid".into(),
+    };
+    assert_eq!(
+        engine
+            .change("test_mic", Some(mic.clone()), false)
+            .unwrap_err(),
+        "permission"
+    );
+    assert!(engine.change("start", Some(mic.clone()), true).is_err());
+    assert!(engine.change("test_mic", Some(mic), true).is_err());
     assert!(engine.change("resume", None, true).is_err());
     assert!(engine.change("pause", None, false).is_err());
     assert_eq!(engine.change("stop", None, false).unwrap().phase, "idle");

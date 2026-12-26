@@ -1,4 +1,6 @@
 mod capture;
+mod intent;
+mod microphone;
 mod sources;
 mod speech;
 #[cfg(test)]
@@ -79,16 +81,20 @@ struct Worker {
 
 impl Worker {
     fn start(target: sources::Target) -> Result<Self, &'static str> {
+        Self::launch(target.source.clone(), Some(target))
+    }
+
+    fn launch(source: Source, target: Option<sources::Target>) -> Result<Self, &'static str> {
         let signal = Arc::new(Signal {
             cancel: AtomicBool::new(false),
             heartbeat: Mutex::new(Instant::now()),
-            status: Mutex::new(Status::new("starting", Some(target.source.clone()))),
+            status: Mutex::new(Status::new("starting", Some(source.clone()))),
         });
         let state = signal.clone();
         let thread = thread::Builder::new()
             .name("meeting-audio".into())
             .spawn(move || {
-                if let Err(code) = capture::run(target, &state) {
+                if let Err(code) = capture::run(target, source, &state) {
                     let mut status = state.status.lock().unwrap();
                     status.question = None;
                     status.phase = "error";
@@ -163,7 +169,7 @@ impl Engine {
                 self.worker = None;
                 self.paused = status.source;
             }
-            "start" | "resume" => {
+            "start" | "test_mic" | "resume" => {
                 if !consent {
                     return Err("permission");
                 }
@@ -178,6 +184,20 @@ impl Engine {
                     }
                     source.ok_or("source_lost")?
                 };
+                if action == "test_mic" || (action == "resume" && selected.kind == "microphone") {
+                    if selected.kind != "microphone"
+                        || selected.pid != 0
+                        || selected.stamp.len() != 64
+                    {
+                        return Err("source_lost");
+                    }
+                    if crate::models::runtime(true).is_none() {
+                        return Err("speech_missing");
+                    }
+                    self.worker = Some(Worker::launch(selected, None)?);
+                    self.paused = None;
+                    return Ok(self.status());
+                }
                 // Resolve again inside Rust. The frontend cannot select arbitrary processes.
                 let target = sources::targets(self.meet.as_mut())
                     .into_iter()
@@ -206,6 +226,13 @@ impl Audio {
             engine.stop();
         }
     }
+}
+
+#[tauri::command]
+pub async fn test_microphones() -> Result<Vec<(Source, String)>, &'static str> {
+    thread::spawn(microphone::list)
+        .join()
+        .map_err(|_| "unavailable")?
 }
 
 #[tauri::command]

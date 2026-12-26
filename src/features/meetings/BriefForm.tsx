@@ -15,7 +15,7 @@ export function BriefForm({ meeting, onPrepared, onCancel }: {
   onPrepared: (meeting: Meeting) => void
   onCancel: () => void
 }) {
-  const [draft, setDraft] = useState(meeting?.brief ?? emptyBrief)
+  const [draft, setDraft] = useState({ ...emptyBrief, ...meeting?.brief })
   const [error, setError] = useState('')
   const [importing, setImporting] = useState(false)
   const [dragging, setDragging] = useState(false)
@@ -129,6 +129,14 @@ export function BriefForm({ meeting, onPrepared, onCancel }: {
           <textarea id="resume" {...field('resume')} readOnly={importing} rows={4} maxLength={resumeLimit}
             spellCheck={false} className={input + (dragging ? " ring-2 ring-primary" : " border-dashed")}
             placeholder="Drop a PDF or TXT file here, or paste your resume." />
+        </div>
+        <div className="mt-4">
+          <label htmlFor="local-memory">Local memory (optional)</label>
+          <textarea id="local-memory" {...field('memory')} rows={2} maxLength={4000} aria-describedby="memory-help"
+            placeholder="Add one verified project fact or outcome per line." />
+          <p id="memory-help" className="mt-1 text-[11px] font-normal text-muted-foreground">
+            Only Local AI uses these facts for this brief. Clear and save to forget them. Leave out secrets and interview transcripts.
+          </p>
         </div>
       </div>
       <div className="border-t border-[var(--border-card)] px-5 py-3">

@@ -1,12 +1,11 @@
-import { invoke, isTauri } from '@tauri-apps/api/core'
 import {
   CalendarDays,
   CheckCircle2,
   ChevronDown,
   Circle,
-  FileText,
   Headphones,
   Layers,
+  LogIn,
   MicOff,
   Plus,
   Search,
@@ -15,14 +14,12 @@ import {
   SlidersHorizontal,
   X,
 } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { APP_VERSION, getRuntimeInfo } from '@/lib/runtime'
 import { useMeetings, type Meeting } from '@/features/meetings/meetings'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { FeedbackDialog } from './FeedbackDialog'
-import { RELEASE_HIGHLIGHTS } from '@/lib/whatsNew'
+import { DocumentIcon } from './DocumentIcon'
 import { Tooltip } from './ui/tooltip'
 
 export type NavTab = 'home' | 'meetings' | 'shortcuts' | 'privacy' | 'preferences'
@@ -71,7 +68,7 @@ export function Sidebar({
   onCloseMobile,
   onRecent,
   onNewMeeting,
-  onOpenHighlights,
+  onLogin,
 }: {
   open: boolean
   activeTab: NavTab
@@ -79,25 +76,23 @@ export function Sidebar({
   onSelect: (tab: NavTab) => void
   onRecent: (meeting: Meeting) => void
   onNewMeeting: () => void
-  onOpenHighlights: (slide: number) => void
+  onLogin?: () => void
   onCloseMobile: () => void
 }) {
   const meetings = useMeetings(state => state.meetings)
   const [query, setQuery] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
-  const [tipsOpen, setTipsOpen] = useState(false)
-  const [feedbackOpen, setFeedbackOpen] = useState(false)
-  const [activeTip, setActiveTip] = useState(0)
-  const [appVersion, setAppVersion] = useState(APP_VERSION)
-  const [updateInfo, setUpdateInfo] = useState<{ latest: string; available: boolean } | null>(null)
-  const [checkingUpdates, setCheckingUpdates] = useState(false)
+  const [activeIndex, setActiveIndex] = useState(0)
   const searchRef = useRef<HTMLDivElement>(null)
   const searchPopoverRef = useRef<HTMLDivElement>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
-  const tipsRef = useRef<HTMLDivElement>(null)
-  const tipsPopoverRef = useRef<HTMLDivElement>(null)
-  const [searchPos, setSearchPos] = useState<{ top: number; left: number } | null>(null)
-  const [tipsPos, setTipsPos] = useState<{ bottom: number; left: number } | null>(null)
+  const listboxId = useId()
+  const [searchPos, setSearchPos] = useState<{
+    top: number
+    left: number
+    width: number
+    maxHeight: number
+  } | null>(null)
 
   const setupSteps: Array<{ label: string; done: boolean; target: NavTab }> = [
     { label: 'Review privacy & safety', done: checklist.privacyReviewed, target: 'privacy' },
@@ -114,98 +109,114 @@ export function Sidebar({
       item.brief.skills.toLowerCase().includes(normalizedQuery),
     )
     : meetings
+  const visibleMeetings = normalizedQuery ? filteredMeetings : filteredMeetings.slice(0, 5)
+  const safeActiveIndex = visibleMeetings.length > 0
+    ? Math.min(activeIndex, visibleMeetings.length - 1)
+    : -1
+
+  function closeSearch() {
+    setSearchOpen(false)
+    setActiveIndex(0)
+  }
+
+  function selectMeeting(meeting: Meeting) {
+    setSearchOpen(false)
+    setQuery('')
+    setActiveIndex(0)
+    onRecent(meeting)
+  }
+
+  if (!open && (searchOpen || searchPos !== null)) {
+    setSearchOpen(false)
+    setSearchPos(null)
+    setActiveIndex(0)
+  }
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'f') {
         const target = event.target as HTMLElement | null
-        if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
-          return
-        }
+        const inOtherField =
+          target &&
+          target !== searchInputRef.current &&
+          (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+        if (inOtherField) return
         if (document.querySelector('[role=dialog]')) return
         if (!open) return
         event.preventDefault()
-        searchInputRef.current?.focus()
+        setActiveIndex(0)
         setSearchOpen(true)
-      } else if (event.key === 'Escape') {
-        setSearchOpen(false)
-        setTipsOpen(false)
+        searchInputRef.current?.focus()
+        if (target === searchInputRef.current) {
+          searchInputRef.current?.select()
+        }
+      } else if (event.key === 'Escape' && searchOpen && !document.querySelector('[role=dialog]')) {
+        event.preventDefault()
+        closeSearch()
       }
     }
+    function isInsideSearch(target: EventTarget | null) {
+      if (!(target instanceof Node)) return false
+      return Boolean(
+        searchRef.current?.contains(target) ||
+        searchPopoverRef.current?.contains(target),
+      )
+    }
     function onPointerDown(event: MouseEvent) {
-      const target = event.target as Node
-      if (
-        searchRef.current &&
-        !searchRef.current.contains(target) &&
-        (!searchPopoverRef.current || !searchPopoverRef.current.contains(target))
-      ) {
-        setSearchOpen(false)
+      if (searchOpen && !isInsideSearch(event.target)) {
+        closeSearch()
       }
-      if (
-        tipsRef.current &&
-        !tipsRef.current.contains(target) &&
-        (!tipsPopoverRef.current || !tipsPopoverRef.current.contains(target))
-      ) {
-        setTipsOpen(false)
+    }
+    function onFocusIn(event: FocusEvent) {
+      if (searchOpen && !isInsideSearch(event.target)) {
+        closeSearch()
       }
     }
     window.addEventListener('keydown', onKeyDown)
     document.addEventListener('mousedown', onPointerDown)
+    document.addEventListener('focusin', onFocusIn)
     return () => {
       window.removeEventListener('keydown', onKeyDown)
       document.removeEventListener('mousedown', onPointerDown)
+      document.removeEventListener('focusin', onFocusIn)
     }
-  }, [open])
+  }, [open, searchOpen])
 
   useLayoutEffect(() => {
-    if (!searchOpen || !searchRef.current) return
+    if (!open || !searchOpen || !searchRef.current) return
     const update = () => {
       const rect = searchRef.current?.getBoundingClientRect()
-      if (rect) setSearchPos({ top: rect.bottom + 6, left: rect.left })
+      if (!rect || rect.width === 0 || rect.height === 0) return
+      const width = Math.min(248, window.innerWidth - 16)
+      const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8))
+      const top = rect.bottom + 6
+      const maxHeight = Math.max(120, window.innerHeight - top - 12)
+      setSearchPos({ top, left, width, maxHeight })
     }
     update()
+    const aside = searchRef.current.closest('aside')
+    const observer = typeof ResizeObserver !== 'undefined' && aside
+      ? new ResizeObserver(update)
+      : null
+    if (observer && aside) observer.observe(aside)
     window.addEventListener('resize', update)
-    return () => window.removeEventListener('resize', update)
-  }, [searchOpen])
+    window.addEventListener('scroll', update, true)
+    aside?.addEventListener('transitionend', update)
+    return () => {
+      observer?.disconnect()
+      window.removeEventListener('resize', update)
+      window.removeEventListener('scroll', update, true)
+      aside?.removeEventListener('transitionend', update)
+    }
+  }, [open, searchOpen])
 
   useEffect(() => {
-    let active = true
-    void getRuntimeInfo().then(info => {
-      if (active && info?.version) setAppVersion(info.version)
-    }).catch(() => {})
-    return () => { active = false }
-  }, [])
-
-  function refreshUpdateInfo() {
-    if (!isTauri() || updateInfo || checkingUpdates) return
-    setCheckingUpdates(true)
-    void invoke<{ latest: string; available: boolean }>('check_update')
-      .then(result => {
-        if (result?.latest) setUpdateInfo({ latest: result.latest, available: result.available })
-      })
-      .catch(() => {})
-      .finally(() => setCheckingUpdates(false))
-  }
-
-  function openChangelog(version = appVersion) {
-    const clean = version.replace(/^v/, '')
-    if (isTauri()) {
-      void invoke('open_release', { version: clean }).catch(() => {})
-      return
-    }
-    window.open(`https://github.com/hemanshulabs/sidenote/releases/tag/v${clean}`, '_blank', 'noopener,noreferrer')
-  }
-
-  useLayoutEffect(() => {
-    if (!tipsOpen || !tipsRef.current) return
-    const update = () => {
-      const rect = tipsRef.current?.getBoundingClientRect()
-      if (rect) setTipsPos({ bottom: window.innerHeight - rect.top + 8, left: rect.left })
-    }
-    update()
-    window.addEventListener('resize', update)
-    return () => window.removeEventListener('resize', update)
-  }, [tipsOpen])
+    if (!searchOpen || safeActiveIndex < 0) return
+    const option = searchPopoverRef.current?.querySelector<HTMLElement>(
+      `[id="${listboxId}-option-${safeActiveIndex}"]`,
+    )
+    option?.scrollIntoView({ block: 'nearest' })
+  }, [searchOpen, safeActiveIndex, listboxId])
 
   function renderNavButton({ id, label, shortcut, icon: Icon }: NavItem) {
     const active = activeTab === id
@@ -243,33 +254,6 @@ export function Sidebar({
       </Tooltip>
     )
   }
-
-  const tips: Array<{ id: string; title: string; subtitle: string; action: () => void }> =
-    RELEASE_HIGHLIGHTS.map((item, idx) => {
-      if (item.id === 'updates') {
-        return {
-          id: item.id,
-          title: updateInfo?.available ? `Update to v${updateInfo.latest}` : item.title,
-          subtitle: updateInfo?.available
-            ? `v${updateInfo.latest} available · View notes`
-            : checkingUpdates
-              ? 'Checking for updates…'
-              : updateInfo
-                ? `Up to date · v${appVersion}`
-                : item.summary,
-          action: () => {
-            if (updateInfo?.available) openChangelog(updateInfo.latest)
-            else onOpenHighlights(idx)
-          },
-        }
-      }
-      return {
-        id: item.id,
-        title: item.title,
-        subtitle: item.summary,
-        action: () => onOpenHighlights(idx),
-      }
-    })
 
   return (
     <>
@@ -331,19 +315,69 @@ export function Sidebar({
                 <input
                   ref={searchInputRef}
                   type="search"
+                  role="combobox"
+                  aria-expanded={searchOpen}
+                  aria-controls={searchOpen ? listboxId : undefined}
+                  aria-autocomplete="list"
+                  aria-activedescendant={
+                    searchOpen && safeActiveIndex >= 0
+                      ? `${listboxId}-option-${safeActiveIndex}`
+                      : undefined
+                  }
                   value={query}
                   aria-label="Search meetings"
                   placeholder="Search"
                   autoComplete="off"
                   spellCheck={false}
                   onFocus={() => setSearchOpen(true)}
+                  onClick={() => setSearchOpen(true)}
                   onChange={event => {
                     setQuery(event.target.value)
+                    setActiveIndex(0)
                     setSearchOpen(true)
                   }}
-                  className="min-w-0 flex-1 bg-transparent text-[12px] text-foreground outline-none placeholder:text-muted-foreground"
+                  onKeyDown={event => {
+                    if (event.key === 'ArrowDown') {
+                      event.preventDefault()
+                      if (!searchOpen) {
+                        setSearchOpen(true)
+                        setActiveIndex(0)
+                      } else if (visibleMeetings.length > 0) {
+                        setActiveIndex(prev => (prev + 1) % visibleMeetings.length)
+                      }
+                    } else if (event.key === 'ArrowUp') {
+                      event.preventDefault()
+                      if (!searchOpen) {
+                        setSearchOpen(true)
+                        setActiveIndex(Math.max(0, visibleMeetings.length - 1))
+                      } else if (visibleMeetings.length > 0) {
+                        setActiveIndex(prev => (prev - 1 + visibleMeetings.length) % visibleMeetings.length)
+                      }
+                    } else if (event.key === 'Enter' && searchOpen && safeActiveIndex >= 0) {
+                      const selected = visibleMeetings[safeActiveIndex]
+                      if (selected) {
+                        event.preventDefault()
+                        selectMeeting(selected)
+                      }
+                    }
+                  }}
+                  className="min-w-0 flex-1 bg-transparent text-[12px] text-foreground outline-none focus-visible:outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
                 />
-                {!query && (
+                {query ? (
+                  <button
+                    type="button"
+                    aria-label="Clear search"
+                    onClick={() => {
+                      setQuery('')
+                      setActiveIndex(0)
+                      setSearchOpen(true)
+                      searchInputRef.current?.focus()
+                    }}
+                    className="grid size-4 shrink-0 place-items-center rounded-[4px] text-muted-foreground transition-colors hover:bg-[var(--bg-hover)] hover:text-foreground"
+                  >
+                    <X size={11} />
+                  </button>
+                ) : (
                   <kbd className="shrink-0 font-sans text-[10.5px] font-normal text-muted-foreground/80">
                     Ctrl+F
                   </kbd>
@@ -354,42 +388,56 @@ export function Sidebar({
                 <div
                   ref={searchPopoverRef}
                   role="region"
-                  aria-label="Recent meetings"
-                  style={{ top: searchPos.top, left: searchPos.left, transformOrigin: 'top left' }}
-                  className="popover-surface fixed z-50 w-[248px] rounded-[10px] p-1.5"
+                  aria-label={normalizedQuery ? 'Matching meetings' : 'Recent meetings'}
+                  style={{
+                    top: searchPos.top,
+                    left: searchPos.left,
+                    width: searchPos.width,
+                    maxHeight: searchPos.maxHeight,
+                    transformOrigin: 'top left',
+                  }}
+                  className="popover-surface fixed z-50 flex flex-col overflow-hidden rounded-[10px] p-1.5"
                 >
-                  <p className="px-2 py-1 text-[11px] font-medium text-muted-foreground">
+                  <p className="shrink-0 px-2 py-1 text-[11px] font-medium text-muted-foreground">
                     {normalizedQuery ? 'Matches' : 'Recents'}
                   </p>
-                  {filteredMeetings.length > 0 ? (
-                    <div className="mt-0.5 space-y-0.5">
-                      {filteredMeetings.slice(0, 5).map((meeting, index) => (
-                        <button
-                          key={meeting.id}
-                          type="button"
-                          onClick={() => {
-                            setSearchOpen(false)
-                            setQuery('')
-                            onRecent(meeting)
-                          }}
-                          className={cn(
-                            'flex w-full items-center gap-2.5 rounded-[6px] px-2 py-1.5 text-left transition-colors',
-                            index === 0 ? 'bg-secondary' : 'hover:bg-secondary',
-                          )}
-                        >
-                          <span className="grid size-6 shrink-0 place-items-center rounded-[5px] bg-card-inset text-[11px] font-medium text-foreground">
-                            {(meeting.brief.company || meeting.brief.role)[0]?.toUpperCase()}
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-[12px] font-medium text-foreground">
-                              {meeting.brief.role}
+                  {visibleMeetings.length > 0 ? (
+                    <div
+                      id={listboxId}
+                      role="listbox"
+                      aria-label={normalizedQuery ? 'Matching meetings' : 'Recent meetings'}
+                      className="workspace-scroll mt-0.5 min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain"
+                    >
+                      {visibleMeetings.map((meeting, index) => {
+                        const isActive = index === safeActiveIndex
+                        return (
+                          <button
+                            key={meeting.id}
+                            id={`${listboxId}-option-${index}`}
+                            role="option"
+                            aria-selected={isActive}
+                            type="button"
+                            onMouseEnter={() => setActiveIndex(index)}
+                            onClick={() => selectMeeting(meeting)}
+                            className={cn(
+                              'flex w-full items-center gap-2.5 rounded-[6px] px-2 py-1.5 text-left transition-colors',
+                              isActive ? 'bg-secondary' : 'hover:bg-secondary',
+                            )}
+                          >
+                            <span className="grid size-6 shrink-0 place-items-center rounded-[5px] bg-card-inset">
+                              <DocumentIcon className="size-4 shrink-0" />
                             </span>
-                            <span className="block truncate text-[11px] text-muted-foreground">
-                              {meeting.brief.company || (meeting.ended ? 'Ended' : 'Ready')}
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-[12px] font-medium text-foreground">
+                                {meeting.brief.role}
+                              </span>
+                              <span className="block truncate text-[11px] text-muted-foreground">
+                                {meeting.brief.company || (meeting.ended ? 'Ended' : 'Ready')}
+                              </span>
                             </span>
-                          </span>
-                        </button>
-                      ))}
+                          </button>
+                        )
+                      })}
                     </div>
                   ) : (
                     <p className="px-2 py-2.5 text-[12px] text-muted-foreground">
@@ -479,123 +527,37 @@ export function Sidebar({
             </div>
           </div>
 
-          <div className="flex flex-col gap-1">
-            {open ? (
-              <div ref={tipsRef} className="relative flex items-center gap-1 px-0.5 pt-0.5 text-[11px] text-muted-foreground">
-                <button
-                  type="button"
-                  aria-expanded={tipsOpen}
-                  onClick={() => {
-                    setTipsOpen(prev => {
-                      const next = !prev
-                      if (next) refreshUpdateInfo()
-                      return next
-                    })
-                  }}
-                  className={cn(
-                    'rounded-[5px] px-1.5 py-0.5 transition-colors hover:text-foreground',
-                    tipsOpen && 'bg-secondary text-foreground',
-                  )}
-                >
-                  What’s new
-                </button>
-                <span aria-hidden="true">·</span>
-                <button
-                  type="button"
-                  onClick={() => setFeedbackOpen(true)}
-                  className="rounded-[5px] px-1 py-0.5 transition-colors hover:text-foreground"
-                >
-                  Feedback
-                </button>
-
-                {tipsOpen && tipsPos && typeof document !== 'undefined' && createPortal(
-                  <div
-                    ref={tipsPopoverRef}
-                    role="region"
-                    aria-label="What's new"
-                    style={{ bottom: tipsPos.bottom, left: tipsPos.left, transformOrigin: 'bottom left' }}
-                    className="popover-surface fixed z-50 w-[258px] rounded-[10px] p-1.5"
-                  >
-                    <div className="max-h-[min(56vh,340px)] space-y-0.5 overflow-y-auto overscroll-contain">
-                      {tips.map((tip, index) => (
-                        <button
-                          key={tip.id}
-                          type="button"
-                          onMouseEnter={() => setActiveTip(index)}
-                          onClick={() => {
-                            setTipsOpen(false)
-                            tip.action()
-                          }}
-                          className={cn(
-                            'flex w-full items-start gap-2 rounded-[6px] px-2.5 py-2 text-left transition-colors',
-                            activeTip === index
-                              ? 'bg-[var(--accent-blue)] text-white'
-                              : 'text-foreground hover:bg-secondary',
-                          )}
-                        >
-                          <span
-                            aria-hidden="true"
-                            className={cn(
-                              'mt-[5px] size-1.5 shrink-0 rounded-full',
-                              activeTip === index ? 'bg-white' : 'bg-muted-foreground/75',
-                            )}
-                          />
-                          <span className="min-w-0 flex-1">
-                            <span className="block text-[12.5px] font-medium leading-[16px]">{tip.title}</span>
-                            <span
-                              className={cn(
-                                'mt-0.5 block text-[11px] leading-[15px]',
-                                activeTip === index ? 'text-white/85' : 'text-muted-foreground',
-                              )}
-                            >
-                              {tip.subtitle}
-                            </span>
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                    <div className="mt-1.5 space-y-0.5 border-t border-[var(--border-subtle)] pt-1.5">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setTipsOpen(false)
-                          openChangelog(updateInfo?.available ? updateInfo.latest : appVersion)
-                        }}
-                        className="flex w-full items-center gap-2 rounded-[6px] px-2.5 py-1.5 text-left text-[12px] text-muted-foreground transition-colors hover:bg-[var(--bg-hover)] hover:text-foreground"
-                      >
-                        <FileText size={13} />
-                        <span>Full changelog</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setTipsOpen(false)
-                          onSelect('shortcuts')
-                        }}
-                        className="flex w-full items-center gap-2 rounded-[6px] px-2.5 py-1.5 text-left text-[12px] text-muted-foreground transition-colors hover:bg-[var(--bg-hover)] hover:text-foreground"
-                      >
-                        <SlidersHorizontal size={13} />
-                        <span>Keyboard shortcuts</span>
-                      </button>
-                    </div>
-                  </div>,
-                  document.body,
-                )}
-              </div>
-            ) : (
+          <div className="flex flex-col gap-2">
+            {!open && (
               <Tooltip label="Microphone off" side="right">
                 <div
                   aria-label="Microphone off"
-                  className="mt-1 flex h-8 w-9 items-center justify-center rounded-[7px] text-muted-foreground/70"
+                  className="flex h-8 w-8 items-center justify-center rounded-[6px] text-muted-foreground/70"
                 >
-                  <MicOff size={15} />
+                  <MicOff size={14} />
                 </div>
               </Tooltip>
             )}
+
+            <div className="-mx-3 border-t border-[var(--border-strong)]" />
+
+            <Tooltip label="Log in" side="right" disabled={open} fullWidth>
+              <button
+                type="button"
+                onClick={onLogin}
+                aria-label={open ? undefined : 'Log in'}
+                className={cn(
+                  'surface-btn flex h-8 items-center justify-center gap-1.5 overflow-hidden rounded-[6px] text-[12px] font-medium text-foreground hover:bg-[var(--bg-secondary-hover)]',
+                  open ? 'w-full px-3' : 'w-8',
+                )}
+              >
+                <LogIn size={14} aria-hidden="true" className="shrink-0" />
+                {open && <span className="truncate whitespace-nowrap">Log in</span>}
+              </button>
+            </Tooltip>
           </div>
         </div>
       </aside>
-      <FeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} />
     </>
   )
 }

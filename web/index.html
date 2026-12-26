@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#000000" />
     <meta
       name="description"
       content="Sidenote transcribes interview questions in Google Meet and suggests answers based on your resume and the job description. Available for Windows, macOS, and Linux."
@@ -14,7 +15,7 @@
       html,
       body {
         margin: 0;
-        background: #222222;
+        background: #000000;
       }
 
       .boot-loader {
@@ -23,10 +24,10 @@
         z-index: 60;
         display: grid;
         place-items: center;
-        background: #222222;
+        background: #000000;
         opacity: 1;
         visibility: visible;
-        transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1), visibility 220ms cubic-bezier(0.16, 1, 0.3, 1);
+        transition: opacity 180ms ease, visibility 180ms ease;
       }
 
       .boot-loader[data-state="done"] {
@@ -36,12 +37,12 @@
       }
 
       .boot-spinner {
-        width: 28px;
-        height: 28px;
+        width: 22px;
+        height: 22px;
         border-radius: 999px;
-        border: 2px solid #353535;
-        border-top-color: #f0f0f0;
-        animation: boot-spin 720ms linear infinite;
+        border: 1.5px solid #222328;
+        border-top-color: #ffffff;
+        animation: boot-spin 680ms linear infinite;
       }
 
       @keyframes boot-spin {

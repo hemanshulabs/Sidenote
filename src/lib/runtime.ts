@@ -7,6 +7,7 @@ export interface RuntimeInfo {
   version: string
   platform: string
   audioCapture: boolean
+  firstRun?: boolean
 }
 
 export function getRuntimeInfo() {

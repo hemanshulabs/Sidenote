@@ -45,7 +45,77 @@ test('retry setup, show progress, then enable local AI in the open meeting', asy
   await expect(button('Activate')).toBeEnabled()
   await page.keyboard.press('Escape')
   await button('Preferences').click()
-  await expect(button('Models & API keys')).toBeVisible()
+  await expect(button('Models')).toBeVisible()
   await expect(page.getByText('Local models ready')).toHaveCount(0)
   await expect(page.getByText(/English transcription ready/)).toHaveCount(0)
+})
+
+test('first launch gates the workspace on checks, installation and consent', async ({ page }) => {
+  await page.setViewportSize({ width: 560, height: 520 })
+  let firstRun = true
+  let installs = 0
+  let loads = 0
+  const checks: string[] = []
+  let ready = false
+  await page.exposeFunction('firstLaunch', (cmd: string, args: { accepted?: boolean; check: string }) => {
+    if (cmd === 'runtime_info') return { platform: 'windows', audioCapture: true, firstRun }
+    if (cmd === 'system_check') {
+      checks.push(args.check)
+      if (checks.length === 2) throw Error('synthetic')
+      return args.check === 'processor' ? 8 : args.check === 'memory' ? 8192 : 10240
+    }
+    if (cmd === 'workspace_load') {
+      loads++
+      return { meetings: [], preferences: null }
+    }
+    if (cmd === 'setup_models') {
+      if (++installs === 1) throw Error('synthetic')
+    }
+    if (cmd === 'model_status') return {
+      running: installs === 2 && !ready, progress: 37, speech: ready, answers: ready,
+    }
+    if (cmd === 'finish_setup') {
+      if (!args.accepted || !ready) throw Error('synthetic')
+      firstRun = false
+    }
+    return null
+  })
+  await page.addInitScript(() => {
+    Object.assign(window, {
+      isTauri: true,
+      __TAURI_INTERNALS__: {
+        metadata: { currentWindow: { label: 'main' } },
+        transformCallback: () => 1,
+        invoke: Reflect.get(window, 'firstLaunch'),
+      },
+      __TAURI_EVENT_PLUGIN_INTERNALS__: { unregisterListener: () => {} },
+    })
+  })
+  await page.goto('/')
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await expect(page.getByText('Failed')).toBeVisible()
+  await expect(page.getByText('Waiting')).toBeVisible()
+  await expect(page.getByText('1 of 3 complete')).toBeVisible()
+  await button('Retry checks').click()
+  await expect(page.getByText('3 of 3 complete')).toBeVisible()
+  await expect(page.getByText('8.0 GiB')).toBeVisible()
+  await button('Continue').click()
+  expect(installs).toBe(0)
+  await button('Install models').click()
+  await button('Retry installation').click()
+  await expect(page.getByText(/Installing package.*37%/)).toBeVisible()
+  ready = true
+  await button('Continue').click()
+  await expect(button('Open Sidenote')).toBeDisabled()
+  await expect(button('Open Sidenote')).toBeInViewport()
+  expect(loads).toBe(0)
+  await page.getByRole('checkbox').check()
+  await button('Open Sidenote').click()
+  await page.setViewportSize({ width: 1120, height: 760 })
+  await expect(button('New meeting')).toBeVisible()
+  expect(firstRun).toBe(false)
+  await page.reload()
+  await expect(button('New meeting')).toBeVisible()
+  expect(installs).toBe(2)
+  expect(checks).toEqual(['processor', 'memory', 'processor', 'memory', 'storage'])
 })

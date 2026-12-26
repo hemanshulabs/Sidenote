@@ -15,7 +15,9 @@ export function MeetingDialog({ initial, close, activate, edit }: {
   close: () => void
   activate: (meeting: Meeting) => Promise<void>
 }) {
-  const [meeting, setMeeting] = useState(initial)
+  const [meetingId, setMeetingId] = useState(initial?.id)
+  const meeting = useMeetings(state => state.meetings.find(item => item.id === meetingId))
+  const retry = useMeetings(state => state.retry)
   const [editing, setEditing] = useState(!initial || !!edit)
   const [briefOpen, setBriefOpen] = useState(false)
   const [deleteError, setDeleteError] = useState(false)
@@ -23,6 +25,7 @@ export function MeetingDialog({ initial, close, activate, edit }: {
   const available = useModelSetup(state => !!state.status?.answers)
   const { slots, error: keyError } = useSlots()
   const [provider, setProvider] = useState<'local' | 'cloud' | null>(null)
+  const [cloudModel, setCloudModel] = useState<'20b' | '120b'>('20b')
   const cloud = provider === 'cloud'
   const live = useAudio(state => state.phase === 'live')
   const blocked = provider === null || (cloud && (!!keyError || slots.length === 0))
@@ -33,11 +36,11 @@ export function MeetingDialog({ initial, close, activate, edit }: {
   const totalSkills = meeting ? meeting.agent.skills.length : 0
 
   async function start(selected: Meeting) {
-    if (blocked) return
+    if (blocked || selected.preparation !== 'ready' || !selected.vectors) return
     setBusy(true)
     setError(false)
     try {
-      await activate({ ...selected, localAI: available, cloudSlots: cloud ? slots : undefined })
+      await activate({ ...selected, localAI: available, cloudModel: cloud ? cloudModel : undefined, cloudSlots: cloud ? slots : undefined })
     } catch {
       setBusy(false)
       setError(true)
@@ -53,7 +56,7 @@ export function MeetingDialog({ initial, close, activate, edit }: {
           onPointerDownOutside={event => { if (editing || busy) event.preventDefault() }}>
           {editing || !meeting ? (
             <BriefForm meeting={meeting ?? undefined} onCancel={() => meeting ? setEditing(false) : close()}
-              onPrepared={prepared => { setMeeting(prepared); setEditing(false); setError(false) }} />
+              onPrepared={prepared => { setMeetingId(prepared.id); setEditing(false); setError(false) }} />
           ) : (
             <>
               <div className="min-h-0 overflow-y-auto px-5 pb-4 pt-5">
@@ -104,10 +107,16 @@ export function MeetingDialog({ initial, close, activate, edit }: {
                       { id: 'local', label: 'Local AI', Icon: Laptop, detail: 'On this device' },
                       { id: 'cloud', label: 'Cloud AI', Icon: Cloud, detail: 'Powered by Groq' },
                     ] as const).map(({ id, label, Icon, detail }) => (
-                      <button key={id} type="button" disabled={busy || confirmDelete} aria-label={label}
-                        aria-pressed={provider === id} onClick={() => setProvider(id)}
-                        className="group flex min-w-0 flex-col items-start rounded-[8px] border border-[var(--border-strong)] bg-workspace/40 p-3 text-left transition-colors hover:bg-secondary/60 focus-visible:outline-[var(--accent-toggle)] aria-pressed:border-[var(--accent-toggle)] aria-pressed:bg-[var(--accent-toggle)]/10">
-                        <span className="mb-2.5 flex w-full items-center justify-between">
+                      <button
+                        key={id}
+                        type="button"
+                        disabled={busy || confirmDelete}
+                        aria-label={label}
+                        aria-pressed={provider === id}
+                        onClick={() => setProvider(id)}
+                        className="group flex min-w-0 flex-col items-start rounded-[8px] border border-[var(--border-strong)] bg-workspace/40 p-3 text-left transition-colors hover:bg-secondary/60 focus-visible:outline-[var(--accent-toggle)] aria-pressed:border-[var(--accent-toggle)] aria-pressed:bg-[var(--accent-toggle)]/10"
+                      >
+                        <span className="mb-2.5 flex w-full items-center justify-between gap-2">
                           <Icon size={16} className="text-muted-foreground group-aria-pressed:text-[var(--accent-toggle)]" />
                           <span className="grid size-3.5 place-items-center rounded-full border border-muted-foreground/50 group-aria-pressed:border-[var(--accent-toggle)] group-aria-pressed:bg-[var(--accent-toggle)]">
                             {provider === id && <Check size={10} strokeWidth={3} className="text-white" />}
@@ -118,10 +127,21 @@ export function MeetingDialog({ initial, close, activate, edit }: {
                       </button>
                     ))}
                   </div>
+                  {cloud && !blocked && (
+                    <label className="mt-3 flex items-center justify-between text-[12px]">
+                      Groq model
+                      <select className="rounded border border-[var(--border-strong)] bg-card p-1"
+                        value={cloudModel} disabled={busy}
+                        onChange={e => setCloudModel(e.target.value === '120b' ? '120b' : '20b')}>
+                        <option value="20b">GPT-OSS 20B</option>
+                        <option value="120b">GPT-OSS 120B</option>
+                      </select>
+                    </label>
+                  )}
                   {provider && <p id="answer-permission" role="status" className="mt-2.5 text-[11.5px] leading-[1.45] text-muted-foreground">
                     {cloud ? keyError || (blocked
-                      ? 'Set up Groq in Preferences under Models & API keys.'
-                      : 'Allow Sidenote to send questions and matching resume excerpts to Groq for this meeting? Audio stays on this device. Charges may apply.')
+                      ? 'Set up Groq in Preferences under Models.'
+                      : 'Allow Sidenote to send each detected question, up to three resume excerpts and a short role and job summary to Groq for this meeting? Audio stays on this device. Charges may apply.')
                       : available ? 'Questions and answers stay on this device.' : 'Until Local AI is ready, answers use your resume only.'}
                   </p>}
                 </div>
@@ -158,7 +178,9 @@ export function MeetingDialog({ initial, close, activate, edit }: {
                     <div className="flex items-center gap-2">
                       <Button variant="ghost" size="icon" aria-label="Delete" disabled={busy} onClick={() => setConfirmDelete(true)}><Trash2 /></Button>
                       <Button variant="secondary" disabled={busy} onClick={() => { setProvider(null); setEditing(true) }}><Pencil /> Edit</Button>
-                      <Button className="ml-auto h-8 px-3" aria-describedby={cloud ? "answer-permission" : undefined} disabled={busy || blocked} onClick={() => void start(meeting)}>
+                      {meeting.preparation === 'failed' && <Button variant="secondary" onClick={() => retry(meeting)}>Retry indexing</Button>}
+                      {meeting.preparation === 'processing' && <span role="status" className="inline-flex items-center gap-1 text-xs text-muted-foreground"><span className="size-3 animate-spin rounded-full border-2 border-current border-r-transparent" />Processing</span>}
+                      <Button className="ml-auto h-8 px-3" aria-describedby={cloud ? "answer-permission" : undefined} disabled={busy || blocked || meeting.preparation !== 'ready'} onClick={() => void start(meeting)}>
                         <PictureInPicture2 /> {busy ? 'Opening…' : cloud && !blocked ? 'Allow & activate' : 'Activate'}
                       </Button>
                     </div>

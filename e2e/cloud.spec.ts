@@ -8,7 +8,11 @@ test('Groq requires consent, uses all saved keys in order and falls back locally
     let question: string | null = null
     // Simulated rejections per question, standing in for the backend trying
     // the ordered slots and stopping at the first key that works.
-    const rejected: Record<string, number[]> = { 'SQL?': [], 'Caching?': [1], 'Other?': [1, 3, 5] }
+    const rejected: Record<string, number[]> = {
+      'SQL?': [],
+      'How does a compiler work?': [1],
+      'Other?': [1, 3, 5],
+    }
     const attempts: string[] = []
     window.addEventListener('next-question', event => {
       question = (event as CustomEvent<string>).detail
@@ -43,12 +47,22 @@ test('Groq requires consent, uses all saved keys in order and falls back locally
               return 'Cloud opening.'
             }
             const failures = rejected[name]
-            if (!failures ||
-              JSON.stringify(args.prompt) !== JSON.stringify({ question: name, candidateFacts: name === 'SQL?' ? ['Built SQL reports.'] : [] })) throw Error('synthetic')
+            const expectedPrompt = {
+              question: name,
+              role: 'Engineer',
+              jobRequirements: 'SQL / Two years / Build products',
+              candidateFacts: name === 'SQL?' ? ['Built SQL reports.'] : [],
+              model: '120b',
+            }
+            if (!failures || JSON.stringify(args.prompt) !== JSON.stringify(expectedPrompt)) throw Error('synthetic')
             for (const slot of args.slots) {
               attempts.push(`${name}#${slot}`)
               document.documentElement.dataset.cloudAttempts = attempts.join()
-              if (!failures.includes(slot)) return `Suggestion for ${name}`
+              if (!failures.includes(slot)) {
+                return name === 'How does a compiler work?'
+                  ? 'A compiler translates source code into a target language.'
+                  : `Suggestion for ${name}`
+              }
             }
             throw Error('synthetic')
           }
@@ -81,6 +95,7 @@ test('Groq requires consent, uses all saved keys in order and falls back locally
   await button('Local AI').click()
   await expect(button('Allow & activate')).toHaveCount(0)
   await button('Cloud AI').click()
+  await page.getByRole('combobox', { name: 'Groq model' }).selectOption('120b')
   await button('Allow & activate').click()
   await expect(page.getByRole('main', { name: 'Meeting overlay' })).toBeVisible()
   await expect(button('Reading settings')).toHaveCount(0)
@@ -91,8 +106,8 @@ test('Groq requires consent, uses all saved keys in order and falls back locally
   await expect(page.locator('html')).toHaveAttribute('data-cloud-calls', '1')
   for (const [next, answer, tried] of [
     ['SQL?', 'Suggestion for SQL?', 'SQL?#1'],
-    ['Caching?', 'Suggestion for Caching?', 'SQL?#1,Caching?#1,Caching?#3'],
-    ['Other?', 'Local suggestion.', 'SQL?#1,Caching?#1,Caching?#3,Other?#1,Other?#3,Other?#5'],
+    ['How does a compiler work?', 'A compiler translates source code into a target language.', 'SQL?#1,How does a compiler work?#1,How does a compiler work?#3'],
+    ['Other?', 'Local suggestion.', 'SQL?#1,How does a compiler work?#1,How does a compiler work?#3,Other?#1,Other?#3,Other?#5'],
   ] as const) {
     await page.evaluate(value => window.dispatchEvent(new CustomEvent('next-question', { detail: value })), next)
     await expect(page.getByText(answer)).toBeVisible()

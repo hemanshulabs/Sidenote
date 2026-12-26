@@ -3,7 +3,7 @@ import { create } from 'zustand'
 import type { Appearance } from '@/features/meetings/appearance'
 import type { Agent, Brief } from '@/features/meetings/agent'
 
-type RecordData = { id: string; brief: Brief; profile: Pick<Agent, 'skills' | 'highlights'> }
+type RecordData = { id: string; brief: Brief; profile: Pick<Agent, 'skills' | 'highlights'> & { revision?: string; vectors?: string } }
 type Preferences = {
   theme: 'dark' | 'light'
   sidebarOpen: boolean
@@ -19,6 +19,7 @@ type WorkspaceData = {
 }
 type Change =
   | ({ kind: 'prepare' } & RecordData)
+  | { kind: 'index'; id: string; revision?: string; vectors: string }
   | { kind: 'delete' | 'finish'; id: string }
   | { kind: 'preferences'; value: Preferences }
 

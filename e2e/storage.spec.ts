@@ -48,6 +48,7 @@ test('desktop migrates overlay preferences and restores agent, checklist and mee
   for (const [name, value] of Object.entries({
     'Job role': 'Analyst', 'Job description': 'Reporting', 'Required skills': 'SQL',
     'Required experience': 'Three years', 'Resume': 'Built SQL reports. Led onboarding.',
+    'Local memory (optional)': 'Used SQL for synthetic inventory checks.',
   })) await page.getByLabel(name, { exact: true }).fill(value)
   await button('Save meeting').click()
   await expect(button('Activate')).toBeVisible()
@@ -58,6 +59,11 @@ test('desktop migrates overlay preferences and restores agent, checklist and mee
   await page.getByText('Meeting brief', { exact: false }).first().click()
   await page.getByLabel('Search this resume').fill('onboarding')
   await expect(page.getByText('Led onboarding.')).toBeVisible()
+  await button('Edit').click()
+  const notes = page.getByLabel('Local memory (optional)')
+  await expect(notes).toHaveValue('Used SQL for synthetic inventory checks.')
+  await notes.fill('')
+  await button('Save meeting').click()
   await button('Delete').click()
   await button('Delete meeting').click()
   await expect(page.getByRole('alert')).toContainText('couldn’t delete')

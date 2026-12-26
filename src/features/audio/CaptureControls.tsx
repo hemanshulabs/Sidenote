@@ -7,6 +7,7 @@ export function CaptureControls({ compact = false }: { compact?: boolean }) {
   const { source, phase, busy, level, error, control } = useAudio()
   if (phase === 'idle') return null
 
+  const mic = source?.kind === 'microphone'
   const paused = phase === 'paused'
   const label = paused ? 'Resume capture' : 'Pause capture'
   const button = 'grid size-6 place-items-center rounded-md hover:bg-current/10 disabled:opacity-40'
@@ -17,17 +18,17 @@ export function CaptureControls({ compact = false }: { compact?: boolean }) {
         'flex shrink-0 items-center gap-1.5 text-[11.5px]',
         !compact && 'surface-btn h-[28px] rounded-[7px] px-2.5',
       )}
-      aria-label="Meeting audio"
+      aria-label={mic ? 'Test microphone' : 'Meeting audio'}
       role="group"
     >
       <span className={phase === 'live' ? 'size-2 rounded-full bg-emerald-500' : 'size-2 rounded-full bg-amber-500'} />
       <span title={error ?? undefined} role="status" className="font-medium">
-        {!compact && source && sourceName(source) + ' · '}{phaseLabel[phase]}
+        {!compact && source && sourceName(source) + ' · '}{mic && compact && 'Mic '}{phaseLabel[phase]}
       </span>
       {phase === 'live' && (
         <span
           role="meter"
-          aria-label="Playback level"
+          aria-label={mic ? 'Microphone level' : 'Playback level'}
           aria-valuenow={level}
           aria-valuemin={0}
           aria-valuemax={100}

@@ -8,6 +8,11 @@
     "node": ">=22.13.0"
   },
   "scripts": {
+    "embeddings:setup": "node scripts/setup-embeddings.mjs",
+    "predev": "npm run embeddings:setup",
+    "prebuild": "npm run embeddings:setup",
+    "knowledge:refresh": "node scripts/refresh-knowledge.mjs",
+    "answers:benchmark": "cargo test --manifest-path src-tauri/Cargo.toml --locked --offline interview_benchmark -- --ignored --nocapture",
     "version:sync": "node scripts/version.mjs",
     "answers:test": "cargo test --manifest-path src-tauri/Cargo.toml --locked synthetic_ -- --ignored --nocapture --test-threads=1",
     "answers:setup": "powershell.exe -NoProfile -File scripts/setup-answers.ps1",
@@ -39,6 +44,7 @@
     "clsx": "^2.1.1",
     "lucide-react": "^1.91.0",
     "motion": "^12.43.0",
+    "onnxruntime-web": "1.24.3",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
