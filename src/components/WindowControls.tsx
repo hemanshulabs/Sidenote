@@ -12,16 +12,18 @@ export function WindowControls() {
     const appWindow = getCurrentWindow()
     let active = true
     let unlisten: (() => void) | undefined
+    let latestRequest = 0
 
-    appWindow.isMaximized().then((value) => {
-      if (active) setMaximized(value)
-    }).catch(() => {})
-
-    appWindow.onResized(() => {
+    const refreshMaximized = () => {
+      const request = ++latestRequest
       appWindow.isMaximized().then((value) => {
-        if (active) setMaximized(value)
+        if (active && request === latestRequest) setMaximized(value)
       }).catch(() => {})
-    }).then((fn) => {
+    }
+
+    refreshMaximized()
+
+    appWindow.onResized(refreshMaximized).then((fn) => {
       if (active) {
         unlisten = fn
       } else {
