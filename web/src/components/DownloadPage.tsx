@@ -1,6 +1,7 @@
 import { ArrowUpRight, ChevronDown, Download } from 'lucide-react'
 import { useState } from 'react'
 import { releaseUrl, repoUrl } from '../data/sidenote'
+import { detectPlatform } from '../data/platform'
 import type { PlatformId, useRelease } from '../data/release'
 
 const platforms: Array<{ id: PlatformId; label: string; requirement: string; formats: string }> = [
@@ -9,14 +10,6 @@ const platforms: Array<{ id: PlatformId; label: string; requirement: string; for
   { id: 'linux', label: 'Linux', requirement: 'x86_64', formats: '.AppImage & .deb packages' },
 ]
 
-function detectPlatform(): PlatformId {
-  if (typeof navigator === 'undefined') return 'windows'
-  const ua = navigator.userAgent.toLowerCase()
-  if (ua.includes('mac')) return 'macos'
-  if (ua.includes('linux')) return 'linux'
-  return 'windows'
-}
-
 const help = [
   ['How do I install Sidenote?', 'On Windows, run the .exe installer; setup downloads about 570 MB of local models plus runtime files. On macOS, open the .dmg (Apple Silicon or Intel) and drag Sidenote to Applications. On Linux, install the .deb package or run chmod +x on the .AppImage.'],
   ['How do I upgrade from an earlier version?', 'Run the latest installer for your OS. Starting with v0.4.0 on Windows, the desktop app checks for new releases and asks before installing a signed update. On macOS and Linux, replace your previous app or package with the newer release below.'],
@@ -24,9 +17,9 @@ const help = [
 ]
 
 export function DownloadPage({ release, failed, retry }: ReturnType<typeof useRelease>) {
-  const [selected, setSelected] = useState<PlatformId>(detectPlatform)
+  const [selected, setSelected] = useState<PlatformId | null>(detectPlatform)
   const platform = platforms.find(item => item.id === selected) ?? platforms[0]
-  const assets = release?.assets[selected] ?? []
+  const assets = selected === null ? [] : release?.assets[selected] ?? []
   const primary = assets[0]
   const secondary = assets[1]
 
@@ -41,6 +34,12 @@ export function DownloadPage({ release, failed, retry }: ReturnType<typeof useRe
           Windows, macOS &amp; Linux · No sign-up required
         </p>
 
+        {selected === null ? (
+          <p className="mx-auto mt-7 max-w-md text-[15px] leading-6 text-muted">
+            Sidenote is a desktop app. Open this page on Windows, macOS or Linux to download the installer.
+          </p>
+        ) : (
+          <>
         <div
           role="tablist"
           aria-label="Operating system"
@@ -146,6 +145,8 @@ export function DownloadPage({ release, failed, retry }: ReturnType<typeof useRe
               ? 'Downloads the Apple Silicon (.dmg) installer by default. Drag Sidenote to Applications after opening.'
               : 'Downloads the portable .AppImage setup by default. Mark it executable before running, or use the .deb package for Debian and Ubuntu.'}
         </p>
+          </>
+        )}
       </section>
 
       <section

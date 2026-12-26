@@ -56,6 +56,8 @@ jobs:
         run: node --test scripts/release-notes.test.mjs
       - name: Test the release refresh state
         run: node --test scripts/release.test.mjs
+      - name: Test web platform detection
+        run: node --test scripts/platform.test.mjs
       - name: Verify local English recognition with synthetic speech
         shell: powershell
         run: |
