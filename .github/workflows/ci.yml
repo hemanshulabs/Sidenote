@@ -54,6 +54,8 @@ jobs:
         run: ./scripts/test-verified-download.ps1
       - name: Test release notes generation
         run: node --test scripts/release-notes.test.mjs
+      - name: Test the release refresh state
+        run: node --test scripts/release.test.mjs
       - name: Verify local English recognition with synthetic speech
         shell: powershell
         run: |
