@@ -139,3 +139,44 @@ Automated Windows release builds expect a dedicated Tauri updater signing pair s
 ## License
 
 Sidenote's source code is licensed under the [MIT License](LICENSE). Separately downloaded runtime and model packages listed in [src-tauri/models.json](src-tauri/models.json) (`whisper.cpp`, `Silero VAD`, `llama.cpp`, and `Qwen2.5-0.5B-Instruct`) remain under their own upstream licenses.
+
+## Desktop sign-in setup
+
+Sign-in is optional. Select **Log in** in the desktop sidebar, finish in the system browser on the same computer and return automatically. For a new email account, open the verification email and then sign in in the original browser tab. Signing out does not erase, lock, sync or separate the local workspace. Use separate OS accounts on shared computers. The website's login page requires a request initiated from the desktop.
+
+### Host the service
+
+1. Use one [Altare Node app](https://docs.altare.gg/apps) and one [Altare PostgreSQL database](https://docs.altare.gg/databases/postgres). Use the free plans without paid add-ons. Select **web** as the app root and **Node 24** as runtime, with install `npm ci --include=dev`, build `npm run build` and start `npm start`. Choose a server process even if auto-detection suggests static Vite hosting. Use the assigned HTTPS origin for login. Existing static marketing hosting can stay separate. Do not log request bodies, headers or query strings at proxies or in platform analytics.
+2. Create a Firebase project on Spark. In Authentication, enable Email/Password and add the app's host to Authorized domains. Configure email verification and password reset templates with Firebase's hosted action handler. Use a 12-character minimum password policy. Register a web app to obtain a project API key. Restrict the server key to the Identity Toolkit API. This implementation calls [Firebase Authentication REST](https://firebase.google.com/docs/reference/rest/auth) from the server. No Admin SDK key, billing account or Firestore setup is required by this code.
+3. Configure the following runtime variables in the host. [web/.env.example](web/.env.example) lists names only. Keep private values in the hosting secret manager. Never put them in Vite, GitHub build variables or desktop configuration.
+
+| Server variable | Value |
+| --- | --- |
+| `AUTH_ORIGIN` | Public HTTPS origin with no path or trailing slash, e.g. `https://login.example.invalid` |
+| `DATABASE_URL` | Use Altare’s Connect app action to inject the PostgreSQL URI. Only an optional sslmode=require or sslmode=verify-full query is accepted. The server enforces certificate verification separately. |
+| `PG_CA_PEM` | Download the database certificate from Altare and provide its PEM text. Literal backslash-n line breaks are also accepted. TLS certificate and hostname verification stay enabled. |
+| `FIREBASE_API_KEY` | Server-side project key for Identity Toolkit |
+| `ENABLE_GOOGLE` | Defaults to false. Set to true only after the Google steps below. |
+| `TRUST_PROXY_HOPS` | Default 0. Set to 1 or 2 only if every request crosses exactly that many trusted proxies that sanitize forwarding headers. Otherwise requests may share an IP rate limit. |
+| `NODE_ENV`, `PORT` | Use production at runtime and the host-provided port (default 8080). |
+
+4. On startup the server creates its tables automatically in the database's default schema. Use an isolated database role allowed to create those tables. The API, login assets and Google callback must all share one origin. Run a single instance. A restart invalidates pending browser requests and resets IP limits. Completed sessions survive in PostgreSQL.
+5. Optional Google login uses Firebase's [authorization code flow](https://cloud.google.com/identity-platform/docs/reference/rest/v1/accounts/createAuthUri). Enable Google under Firebase Authentication, choose the support email and add the exact redirect URI `https://login.example.invalid/auth/google/callback` (replace the origin) to the linked Google OAuth **web client**. Preserve the existing Firebase redirect. Configure the consent screen, testing users and any required publishing or brand verification. Set `ENABLE_GOOGLE=true` and restart the service. Email sign-in works without this step.
+
+### Build the desktop
+
+Set the public `SIDENOTE_AUTH_ORIGIN` to exactly the same value as `AUTH_ORIGIN` **before compilation**. For GitHub builds set this as a repository Actions variable. For a local PowerShell session from the repository root use:
+
+```powershell
+$env:SIDENOTE_AUTH_ORIGIN = 'https://login.example.invalid'
+npm run desktop
+```
+
+Replace the example origin. Rebuild if it changes. Unconfigured builds keep local features available and show a configuration message on login. Only debug builds accept HTTP on 127.0.0.1. Linux requires a running Secret Service and an unlocked keyring. macOS uses Keychain and Windows uses Credential Manager.
+
+### Session behavior and checks
+
+- A five-minute browser request binds a random state and PKCE S256 challenge to a temporary loopback listener. A single-use code expires after 60 seconds. Desktop access tokens stay in Rust memory for up to 15 minutes. Refresh credentials rotate, with replay revoking that session. Sessions expire after 30 days. The database holds account IDs, verified email addresses, timestamps, challenges and token digests. Passwords pass through the server to Firebase without being stored by Sidenote.
+- Click the sidebar account to sign out here or on all devices. Offline local logout cannot revoke a remote session. All-device logout requires connectivity. Firebase password resets or provider account changes do not directly revoke independent Sidenote sessions. Revoke those separately using **Sign out on all devices**. If disabling an account administratively, also revoke its Sidenote sessions.
+- From the root, run `npm --prefix web run test:auth` for simulated identities and embedded PostgreSQL. After building web, `node scripts/auth-browser.test-local.mjs` exercises a local Edge redirect. After building desktop assets, `npx playwright test e2e/account.spec.ts` checks simulated IPC. Native tests cover callback validation. These checks use no live account.
+- Before release, validate email delivery, reset, optional Google consent, desktop restart, revocation and the OS credential store in an authorized isolated test environment. Keep free-tier quotas and email limits under review.

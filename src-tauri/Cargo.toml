@@ -14,12 +14,17 @@ tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1.0.157"
 
+reqwest = { version = "0.12", default-features = false, features = ["native-tls", "json", "blocking"] }
+sha2 = "0.10"
+tokio = { version = "1", features = ["time", "macros", "sync", "net", "io-util"] }
+base64 = "0.22"
+getrandom = "0.3"
+open = "5"
+keyring = { version = "3.6", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
+
 [target.'cfg(windows)'.dependencies]
 rusqlite = { version = "0.44.0", features = ["bundled"] }
 zeroize = "1"
-tokio = { version = "1", features = ["time", "macros"] }
-reqwest = { version = "0.12", default-features = false, features = ["native-tls", "json", "blocking"] }
-sha2 = "0.10"
 zip = { version = "4", default-features = false, features = ["deflate"] }
 tempfile = "3"
 tauri-plugin-global-shortcut = "2"

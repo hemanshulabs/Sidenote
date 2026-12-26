@@ -1,3 +1,4 @@
+import { AccountButton } from './AccountButton'
 import {
   CalendarDays,
   CheckCircle2,
@@ -5,7 +6,6 @@ import {
   Circle,
   Headphones,
   Layers,
-  LogIn,
   MicOff,
   Plus,
   Search,
@@ -68,7 +68,6 @@ export function Sidebar({
   onCloseMobile,
   onRecent,
   onNewMeeting,
-  onLogin,
 }: {
   open: boolean
   activeTab: NavTab
@@ -76,7 +75,6 @@ export function Sidebar({
   onSelect: (tab: NavTab) => void
   onRecent: (meeting: Meeting) => void
   onNewMeeting: () => void
-  onLogin?: () => void
   onCloseMobile: () => void
 }) {
   const meetings = useMeetings(state => state.meetings)
@@ -541,20 +539,7 @@ export function Sidebar({
 
             <div className="-mx-3 border-t border-[var(--border-strong)]" />
 
-            <Tooltip label="Log in" side="right" disabled={open} fullWidth>
-              <button
-                type="button"
-                onClick={onLogin}
-                aria-label={open ? undefined : 'Log in'}
-                className={cn(
-                  'surface-btn flex h-8 items-center justify-center gap-1.5 overflow-hidden rounded-[6px] text-[12px] font-medium text-foreground hover:bg-[var(--bg-secondary-hover)]',
-                  open ? 'w-full px-3' : 'w-8',
-                )}
-              >
-                <LogIn size={14} aria-hidden="true" className="shrink-0" />
-                {open && <span className="truncate whitespace-nowrap">Log in</span>}
-              </button>
-            </Tooltip>
+            <AccountButton open={open} />
           </div>
         </div>
       </aside>

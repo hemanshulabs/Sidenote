@@ -1,3 +1,4 @@
+import { observeAccount } from '@/lib/account'
 import { preferences, updatePreferences, useStorage } from '@/lib/storage'
 import { APP_VERSION, getRuntimeInfo } from '@/lib/runtime'
 import { isTauri } from '@tauri-apps/api/core'
@@ -91,6 +92,7 @@ export function App() {
     }
   }
 
+  useEffect(observeAccount, [])
   useEffect(observeAudio, [])
   useEffect(observeModels, [])
 

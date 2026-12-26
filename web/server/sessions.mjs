@@ -1,0 +1,96 @@
+import { randomBytes, randomUUID, createHash } from 'node:crypto'
+
+export const random = () => randomBytes(32).toString('base64url')
+export const hash = value => createHash('sha256').update(value).digest('base64url')
+
+export function sessions(pool) {
+  async function transaction(work) {
+    const db = await pool.connect()
+    try {
+      await db.query('BEGIN')
+      const result = await work(db)
+      await db.query('COMMIT')
+      return result
+    } catch (error) {
+      await db.query('ROLLBACK')
+      throw error
+    } finally {
+      db.release()
+    }
+  }
+
+  async function issue(db, user, sessionId) {
+    const access = random()
+    const refresh = random()
+    const id = sessionId ?? randomUUID()
+    if (sessionId) {
+      await db.query(`UPDATE auth_sessions SET access_digest=$2,
+        access_until=now()+interval '15 minutes' WHERE id=$1`, [id, hash(access)])
+    } else {
+      await db.query(`INSERT INTO auth_sessions(id,user_id,access_digest,access_until)
+        VALUES ($1,$2,$3,now()+interval '15 minutes')`, [id, user.id, hash(access)])
+    }
+    await db.query('INSERT INTO auth_refresh(digest,session_id) VALUES($1,$2)', [hash(refresh), id])
+    return { access, refresh, email: user.email }
+  }
+
+  return {
+    async authorize({ uid, email }, challenge) {
+      return transaction(async db => {
+        const { rows } = await db.query(`INSERT INTO auth_users(id,firebase_uid,email) VALUES($1,$2,$3)
+          ON CONFLICT(firebase_uid) DO UPDATE SET email=excluded.email RETURNING id`,
+          [randomUUID(), uid, email])
+        const code = random()
+        await db.query('INSERT INTO auth_codes(digest,challenge,user_id) VALUES($1,$2,$3)',
+          [hash(code), challenge, rows[0].id])
+        return code
+      })
+    },
+
+    exchange(code, verifier) {
+      return transaction(async db => {
+        const { rows } = await db.query(`DELETE FROM auth_codes c USING auth_users u
+          WHERE c.user_id=u.id AND c.digest=$1 AND c.challenge=$2 AND c.expires>now()
+          RETURNING u.id,u.email`, [hash(code), hash(verifier)])
+        return rows.length ? issue(db, rows[0]) : null
+      })
+    },
+
+    refresh(token) {
+      return transaction(async db => {
+        const digest = hash(token)
+        const { rows } = await db.query(`SELECT s.id,u.email,r.spent FROM auth_refresh r
+          JOIN auth_sessions s ON s.id=r.session_id JOIN auth_users u ON u.id=s.user_id
+          WHERE r.digest=$1 AND s.expires>now() FOR UPDATE OF s,r`, [digest])
+        const current = rows[0]
+        if (!current) return null
+        if (current.spent) {
+          // Commit revocation even though this request will return 401.
+          await db.query('DELETE FROM auth_sessions WHERE id=$1', [current.id])
+          return null
+        }
+        await db.query('UPDATE auth_refresh SET spent=true WHERE digest=$1', [digest])
+        return issue(db, current, current.id)
+      })
+    },
+
+    async profile(access) {
+      const { rows } = await pool.query(`SELECT u.email FROM auth_sessions s
+        JOIN auth_users u ON u.id=s.user_id WHERE s.access_digest=$1
+        AND s.access_until>now() AND s.expires>now()`, [hash(access)])
+      return rows[0]
+    },
+
+    async logout(refresh, all) {
+      const field = all ? 'user_id' : 'id'
+      await pool.query(`DELETE FROM auth_sessions WHERE ${field} IN
+        (SELECT s.${field} FROM auth_sessions s JOIN auth_refresh r ON r.session_id=s.id
+        WHERE r.digest=$1 AND NOT r.spent AND s.expires>now())`, [hash(refresh)])
+    },
+
+    async clean() {
+      await pool.query('DELETE FROM auth_codes WHERE expires<=now()')
+      await pool.query('DELETE FROM auth_sessions WHERE expires<=now()')
+    },
+  }
+}

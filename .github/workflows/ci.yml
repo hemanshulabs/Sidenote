@@ -10,6 +10,9 @@ on:
 permissions:
   contents: read
 
+env:
+  SIDENOTE_AUTH_ORIGIN: ${{ vars.SIDENOTE_AUTH_ORIGIN }}
+
 concurrency:
   group: verify-${{ github.ref }}
   cancel-in-progress: true
@@ -49,6 +52,12 @@ jobs:
             }
           }
       - run: npm ci
+      - name: Verify web authentication with synthetic identities
+        run: |
+          npm --prefix web ci
+          npm --prefix web run build
+          npm --prefix web run test:auth
+          node scripts/auth-browser.test-local.mjs
       - name: Test verified download script
         shell: powershell
         run: ./scripts/test-verified-download.ps1
