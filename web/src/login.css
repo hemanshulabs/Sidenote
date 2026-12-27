@@ -1,10 +1,10 @@
-/* Minimal login & sign-up aligned with Sidenote's landing page & desktop UI. */
+/* Minimal login & sign-up matching Sidenote's unified tray system & crisp 7px geometry. */
 .account-page {
-  --bg-canvas: #222222;
-  --bg-header: #222222;
-  --bg-card: #2a2a2a;
-  --bg-hint: #242424;
-  --bg-hover: rgb(255 255 255 / 5%);
+  --bg-canvas: #141414;
+  --bg-tray: #1a1a1a;
+  --bg-card: #212121;
+  --bg-hint: #1b1b1b;
+  --bg-hover: rgb(255 255 255 / 6%);
 
   --bg-google: #f2f2f2;
   --bg-google-hover: #ffffff;
@@ -13,174 +13,117 @@
   --shadow-google:
     inset 0 1px 0 rgb(255 255 255 / 95%),
     inset 0 -1px 0 rgb(0 0 0 / 12%),
-    0 1px 2px rgb(0 0 0 / 28%);
+    0 1px 2px rgb(0 0 0 / 26%);
   --shadow-google-active: inset 0 1px 1.5px rgb(0 0 0 / 16%);
 
-  --bg-github: #373737;
-  --bg-github-hover: #424242;
+  --bg-github: #2e2e2e;
+  --bg-github-hover: #383838;
   --fg-github: #f0f0f0;
-  --border-github: #222222;
+  --border-github: #3f3f3f;
   --shadow-github:
-    inset 0 1px 0 rgb(255 255 255 / 9%),
-    inset 0 -1px 0 rgb(255 255 255 / 4%),
-    inset 1px 0 0 rgb(255 255 255 / 3.5%),
-    inset -1px 0 0 rgb(255 255 255 / 3.5%),
-    0 1px 2px rgb(0 0 0 / 28%);
-  --shadow-github-active: inset 0 1px 1.5px rgb(0 0 0 / 20%);
+    inset 0 1px 0 rgb(255 255 255 / 8%),
+    0 1px 2px rgb(0 0 0 / 26%);
+  --shadow-github-active: inset 0 1px 1.5px rgb(0 0 0 / 22%);
 
-  --accent: #427fd8;
-  --ready: #6abf8c;
-  --ready-bg: rgb(106 191 140 / 10%);
-  --ready-border: rgb(106 191 140 / 26%);
-  --error: #ef8a80;
-  --error-bg: rgb(239 138 128 / 10%);
-  --error-border: rgb(239 138 128 / 26%);
+  --accent: #ea580c;
+  --accent-text: #fb923c;
+  --ready: #34d399;
+  --ready-bg: rgb(52 211 153 / 10%);
+  --ready-border: rgb(52 211 153 / 24%);
+  --error: #f87171;
+  --error-bg: rgb(248 113 113 / 10%);
+  --error-border: rgb(248 113 113 / 26%);
 
-  --fg-primary: #f0f0f0;
-  --fg-muted: #9a9a9a;
-  --fg-subtle: #767676;
+  --fg-primary: #ececec;
+  --fg-muted: #9c9c9c;
+  --fg-subtle: #787878;
 
-  --border-subtle: #323232;
-  --border-strong: #373737;
-  --border-card: #353535;
-  --shadow-card: 0 12px 32px rgb(0 0 0 / 26%);
+  --border-subtle: #2a2a2a;
+  --border-card: #313131;
+  --border-strong: #3a3a3a;
 
   color-scheme: dark;
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
+  min-height: 100svh;
   background: var(--bg-canvas);
   color: var(--fg-primary);
   font-family: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   font-size: 13px;
   line-height: 1.5;
   overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
 }
 
 .account-page[data-theme="light"] {
-  --bg-canvas: #fafafa;
-  --bg-header: #ffffff;
-  --bg-card: #ffffff;
-  --bg-hint: #f5f5f5;
+  --bg-canvas: #ececec;
+  --bg-tray: #e5e5e8;
+  --bg-card: #f5f5f6;
+  --bg-hint: #ececef;
   --bg-hover: rgb(0 0 0 / 4.5%);
 
   --bg-google: #ffffff;
-  --bg-google-hover: #f7f7f7;
+  --bg-google-hover: #f9f9fa;
   --fg-google: #171717;
-  --border-google: #d4d4d4;
+  --border-google: #d2d2d8;
   --shadow-google:
-    inset 0 1px 0 rgb(255 255 255 / 90%),
+    inset 0 1px 0 rgb(255 255 255 / 95%),
     0 1px 2px rgb(0 0 0 / 5%);
   --shadow-google-active: inset 0 1px 1.5px rgb(0 0 0 / 8%);
 
-  --bg-github: #171717;
-  --bg-github-hover: #2c2c2c;
+  --bg-github: #1f1f22;
+  --bg-github-hover: #2d2d32;
   --fg-github: #ffffff;
-  --border-github: rgb(0 0 0 / 24%);
+  --border-github: #1f1f22;
   --shadow-github:
-    inset 0 1px 0 rgb(255 255 255 / 14%),
-    0 1px 2px rgb(0 0 0 / 14%);
-  --shadow-github-active: inset 0 1px 1.5px rgb(0 0 0 / 26%);
+    inset 0 1px 0 rgb(255 255 255 / 12%),
+    0 1px 2px rgb(0 0 0 / 12%);
+  --shadow-github-active: inset 0 1px 1.5px rgb(0 0 0 / 24%);
 
-  --accent: #3670c4;
-  --ready: #227848;
-  --ready-bg: rgb(34 120 72 / 8%);
-  --ready-border: rgb(34 120 72 / 22%);
-  --error: #b43c32;
-  --error-bg: rgb(180 60 50 / 7%);
-  --error-border: rgb(180 60 50 / 22%);
+  --accent: #d9480f;
+  --accent-text: #c2410c;
+  --ready: #16a34a;
+  --ready-bg: rgb(22 163 74 / 8%);
+  --ready-border: rgb(22 163 74 / 22%);
+  --error: #c92a2a;
+  --error-bg: rgb(201 42 42 / 7%);
+  --error-border: rgb(201 42 42 / 22%);
 
-  --fg-primary: #171717;
-  --fg-muted: #686868;
-  --fg-subtle: #848484;
+  --fg-primary: #1f1f22;
+  --fg-muted: #5e5e66;
+  --fg-subtle: #767680;
 
-  --border-subtle: #ebebeb;
-  --border-strong: #dcdcdc;
-  --border-card: #e5e5e5;
-  --shadow-card: 0 8px 28px rgb(0 0 0 / 6%), 0 1px 3px rgb(0 0 0 / 3%);
+  --border-subtle: #d6d6dc;
+  --border-card: #cfcfd5;
+  --border-strong: #c7c7ce;
 
   color-scheme: light;
 }
 
 .account-page :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 1.5px solid var(--accent);
   outline-offset: 2px;
 }
 
-/* Header matching the landing page bar */
-.account-topbar {
-  height: 56px;
-  background: var(--bg-header);
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.account-topbar-inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  height: 100%;
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: 0 32px;
-}
-
-.account-topbar-left {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
-}
-
-.account-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 4px 6px 4px 2px;
-  margin-left: -2px;
-  border-radius: 6px;
-  font-size: 15px;
-  font-weight: 500;
-  letter-spacing: -0.015em;
-  color: var(--fg-primary);
-  text-decoration: none;
-}
-
-.account-brand:hover {
-  opacity: 0.9;
-}
-
-.account-brand img {
-  display: block;
-  border-radius: 6px;
-}
-
-.account-topbar-divider {
-  width: 1px;
-  height: 18px;
-  background: var(--border-strong);
-  flex-shrink: 0;
-}
-
-.account-topbar-label {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--fg-muted);
-  white-space: nowrap;
-}
-
-.account-topbar-right {
-  display: flex;
-  align-items: center;
-}
-
+/* Floating theme toggle (no header bar) */
 .account-theme {
   display: grid;
   place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: 6px;
+  border-radius: 7px;
+  border: 0;
+  background: transparent;
   color: var(--fg-muted);
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.account-theme-corner {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 10;
 }
 
 .account-theme:hover {
@@ -195,16 +138,16 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 28px 20px 64px;
+  padding: 28px 20px;
 }
 
-.account-card {
-  width: min(100%, 400px);
-  padding: 36px 32px 26px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-card);
-  border-radius: 10px;
-  box-shadow: var(--shadow-card);
+/* Two-layer flat tray card matching Sidenote Desktop & Landing */
+.account-tray {
+  width: min(100%, 420px);
+  background: var(--bg-tray);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 4px;
   animation: account-enter 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
@@ -219,6 +162,62 @@
   }
 }
 
+.account-tray-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.account-tray-title {
+  color: var(--fg-muted);
+}
+
+.account-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+
+.account-status[data-tone="ready"] {
+  color: var(--fg-primary);
+}
+
+.account-status[data-tone="error"] {
+  color: var(--error);
+}
+
+/* Consistent 6px square inline status dot (no pill badges) */
+.account-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--fg-subtle);
+  flex-shrink: 0;
+}
+
+.account-status[data-tone="ready"] .account-dot {
+  background: var(--ready);
+}
+
+.account-status[data-tone="error"] .account-dot {
+  background: var(--error);
+}
+
+.account-card {
+  padding: 32px 28px 26px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-card);
+  border-radius: 8px;
+}
+
 .account-head,
 .account-result-state {
   display: flex;
@@ -229,60 +228,38 @@
 
 .account-mark {
   display: block;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   margin-bottom: 18px;
-  border-radius: 9px;
+}
+
+.account-mark-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .account-card h1 {
   margin: 0;
-  font-size: 21px;
+  font-size: 22px;
   font-weight: 500;
-  line-height: 1.25;
-  letter-spacing: -0.025em;
+  line-height: 1.2;
+  letter-spacing: -0.028em;
   color: var(--fg-primary);
   text-wrap: balance;
 }
 
 .account-subtitle {
   margin: 8px 0 0;
-  max-width: 336px;
-  font-size: 13px;
-  line-height: 1.5;
+  max-width: 312px;
+  font-size: 13.5px;
+  line-height: 1.55;
   color: var(--fg-muted);
+  text-wrap: balance;
 }
 
-.account-ready-pill,
-.account-result-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  margin: 16px 0 0;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 500;
-  background: var(--ready-bg);
-  border: 1px solid var(--ready-border);
-  color: var(--ready);
-}
-
-.account-result-pill[data-state="failed"] {
-  background: var(--error-bg);
-  border-color: var(--error-border);
-  color: var(--error);
-}
-
-.account-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  background: currentColor;
-  flex-shrink: 0;
-}
-
-/* Provider buttons (6px radius matching landing & desktop) */
+/* Provider buttons (crisp 7px radius matching landing & desktop) */
 .account-providers {
   display: flex;
   flex-direction: column;
@@ -293,39 +270,52 @@
   min-width: 0;
 }
 
-.account-head:has(.account-ready-pill) + .account-providers {
-  margin-top: 22px;
-}
-
 .provider-btn {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
   width: 100%;
-  height: 40px;
+  height: 42px;
   padding: 0 16px;
-  border-radius: 6px;
-  font-size: 13px;
+  border-radius: 7px;
+  font-size: 13.5px;
   font-weight: 500;
   letter-spacing: -0.01em;
-  transition: transform 110ms cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 110ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .provider-btn:active:enabled {
   transform: scale(0.985);
 }
 
-.provider-btn:disabled {
+.provider-btn:disabled:not([data-busy="true"]) {
   cursor: not-allowed;
   background: var(--bg-hint);
-  color: var(--fg-muted);
+  color: var(--fg-subtle);
   border: 1px solid var(--border-subtle);
   box-shadow: none;
 }
 
-.provider-btn:disabled .provider-icon {
-  opacity: 0.6;
+.provider-btn:disabled:not([data-busy="true"]) .provider-icon {
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+
+.provider-btn[data-busy="true"] {
+  cursor: wait;
+  opacity: 0.92;
+}
+
+.provider-spinner {
+  animation: account-spin 0.72s linear infinite;
+}
+
+@keyframes account-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .provider-btn-google {
@@ -366,15 +356,18 @@
   flex-shrink: 0;
 }
 
-/* Status / guidance note */
+/* Guidance / error row */
 .account-hint {
   display: flex;
   align-items: flex-start;
-  justify-content: center;
-  gap: 7px;
+  gap: 8px;
   margin-top: 16px;
+  padding: 10px 12px;
+  border-radius: 7px;
+  background: var(--bg-hint);
+  border: 1px solid var(--border-subtle);
   font-size: 12px;
-  line-height: 1.45;
+  line-height: 1.5;
   color: var(--fg-muted);
   text-align: left;
 }
@@ -390,10 +383,8 @@
 }
 
 .account-hint[data-tone="error"] {
-  padding: 9px 11px;
-  border-radius: 6px;
   background: var(--error-bg);
-  border: 1px solid var(--error-border);
+  border-color: var(--error-border);
   color: var(--error);
 }
 
@@ -407,10 +398,8 @@
   align-items: center;
   justify-content: center;
   gap: 5px;
-  margin-top: 22px;
-  padding-top: 18px;
-  border-top: 1px solid var(--border-subtle);
-  font-size: 12.5px;
+  margin-top: 20px;
+  font-size: 13px;
   color: var(--fg-muted);
 }
 
@@ -422,15 +411,17 @@
   text-underline-offset: 3px;
   border-radius: 4px;
   padding: 1px 2px;
+  transition: text-decoration-color 140ms ease, color 140ms ease;
 }
 
 .account-switch-link:hover {
-  text-decoration-color: var(--fg-primary);
+  color: var(--accent-text);
+  text-decoration-color: var(--accent);
 }
 
 /* Complete / failed state */
 .account-result-state {
-  padding: 6px 0 6px;
+  padding: 8px 0 4px;
 }
 
 .account-state-icon {
@@ -439,7 +430,7 @@
   width: 44px;
   height: 44px;
   margin-bottom: 16px;
-  border-radius: 999px;
+  border-radius: 10px;
   background: var(--ready-bg);
   border: 1px solid var(--ready-border);
   color: var(--ready);
@@ -451,45 +442,47 @@
   color: var(--error);
 }
 
-.account-result-pill {
-  margin-top: 20px;
+.account-return-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  margin-top: 22px;
+  padding: 0 18px;
+  border-radius: 7px;
+  background: var(--bg-github);
+  border: 1px solid var(--border-github);
+  color: var(--fg-github);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 140ms ease;
 }
 
-/* Quiet product note below card */
-.account-footnote {
-  margin: 16px 0 0;
-  text-align: center;
-  font-size: 12px;
-  color: var(--fg-subtle);
-  max-width: 400px;
-}
-
-@media (max-width: 640px) {
-  .account-topbar-inner {
-    padding: 0 20px;
-  }
+.account-return-btn:hover {
+  background: var(--bg-github-hover);
 }
 
 @media (max-width: 440px) {
-  .account-topbar-inner {
-    padding: 0 16px;
-  }
-
   .account-shell {
-    padding: 20px 14px 48px;
+    padding: 20px 14px;
   }
 
   .account-card {
-    padding: 28px 20px 22px;
+    padding: 26px 20px 22px;
   }
 
   .account-card h1 {
-    font-size: 19.5px;
+    font-size: 20px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .account-card {
+  .account-tray {
+    animation: none;
+  }
+
+  .provider-spinner {
     animation: none;
   }
 

@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core'
-import { CheckCircle2, ExternalLink, Headphones, Info, Monitor, Pause, Play, RefreshCw, Square } from 'lucide-react'
+import { CheckCircle2, ExternalLink, Headphones, Info, LoaderCircle, Monitor, Pause, Play, RefreshCw, Square } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useModelSetup } from '@/features/meetings/modelSetup'
@@ -12,16 +12,19 @@ export function AudioSources({ back, preflight }: { back: () => void; preflight:
   const [selected, setSelected] = useState<Source>()
   const [consent, setConsent] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [launching, setLaunching] = useState(false)
+  const [testingOverlay, setTestingOverlay] = useState(false)
   const [issue, setIssue] = useState('')
   const idle = phase === 'idle'
   const waitingForSpeech = useModelSetup(state => state.status?.speech === false)
-  const locked = !idle || busy || loading
+  const locked = !idle || busy || loading || launching || testingOverlay
 
   const hasMeet = available.some(item => item.kind === 'meet')
   const hasZoom = available.some(item => item.kind === 'zoom')
 
   const refresh = useCallback(async (launch = false) => {
     setLoading(true)
+    if (launch) setLaunching(true)
     setIssue('')
     setSelected(undefined)
     setConsent(false)
@@ -42,6 +45,7 @@ export function AudioSources({ back, preflight }: { back: () => void; preflight:
       setIssue(message(code))
     } finally {
       setLoading(false)
+      setLaunching(false)
     }
   }, [])
 
@@ -91,8 +95,8 @@ export function AudioSources({ back, preflight }: { back: () => void; preflight:
               {phaseLabel[phase]}
             </span>
             {supported && idle && (
-              <Button variant="ghost" size="sm" disabled={locked} onClick={() => void refresh()}>
-                <RefreshCw className={cn(loading && 'motion-safe:animate-spin')} /> Refresh
+              <Button variant="ghost" size="sm" aria-busy={loading && !launching} disabled={locked} onClick={() => void refresh()}>
+                <RefreshCw className={cn(loading && !launching && 'motion-safe:animate-spin')} /> Refresh
               </Button>
             )}
           </div>
@@ -130,8 +134,9 @@ export function AudioSources({ back, preflight }: { back: () => void; preflight:
                       Join your call in the separate Chrome window. Keep other tabs in your usual browser window.
                     </p>
                     {!hasMeet && (
-                      <Button variant="secondary" size="sm" className="self-start" disabled={locked} onClick={() => void refresh(true)}>
-                        Open Meet <ExternalLink />
+                      <Button variant="secondary" size="sm" className="self-start" aria-busy={launching} disabled={locked} onClick={() => void refresh(true)}>
+                        {launching && <LoaderCircle className="motion-safe:animate-spin" />}
+                        Open Meet {!launching && <ExternalLink />}
                       </Button>
                     )}
                   </div>
@@ -253,12 +258,14 @@ export function AudioSources({ back, preflight }: { back: () => void; preflight:
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Button
+                  aria-busy={busy}
                   disabled={!selected || !consent || locked || waitingForSpeech}
                   onClick={() => {
                     void control('start', selected, consent)
                     setConsent(false)
                   }}
                 >
+                  {busy && <LoaderCircle className="motion-safe:animate-spin" />}
                   Start capture
                 </Button>
                 <span className="text-[11.5px] text-muted-foreground">{readinessHint}</span>
@@ -312,16 +319,17 @@ export function AudioSources({ back, preflight }: { back: () => void; preflight:
             <div className="flex flex-wrap items-center gap-2">
               {(phase === 'paused' || phase === 'live') && (
                 <Button
+                  aria-busy={busy}
                   disabled={busy}
                   variant={phase === 'paused' ? 'primary' : 'secondary'}
                   onClick={() => void control(phase === 'paused' ? 'resume' : 'pause', undefined, true)}
                 >
-                  {phase === 'paused' ? <Play size={14} /> : <Pause size={14} />}
+                  {busy ? <LoaderCircle size={14} className="motion-safe:animate-spin" /> : phase === 'paused' ? <Play size={14} /> : <Pause size={14} />}
                   {phase === 'paused' ? 'Resume' : 'Pause'}
                 </Button>
               )}
-              <Button disabled={busy} variant="outline" onClick={() => void control('stop')}>
-                <Square size={13} />
+              <Button aria-busy={busy} disabled={busy} variant="outline" onClick={() => void control('stop')}>
+                {busy ? <LoaderCircle size={13} className="motion-safe:animate-spin" /> : <Square size={13} />}
                 {error ? 'Reset' : 'Stop'}
               </Button>
               <span className="text-xs text-muted-foreground">
@@ -352,13 +360,14 @@ export function AudioSources({ back, preflight }: { back: () => void; preflight:
           )}
         </div>
         <Button
+          aria-busy={testingOverlay}
           disabled={locked}
           variant="secondary"
           onClick={() => {
-            void runOverlayPreflight(preflight, setLoading, setIssue)
+            void runOverlayPreflight(preflight, setTestingOverlay, setIssue)
           }}
         >
-          <Monitor /> Test overlay
+          {testingOverlay ? <LoaderCircle className="motion-safe:animate-spin" /> : <Monitor />} Test overlay
         </Button>
       </section>
     </div>

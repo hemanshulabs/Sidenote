@@ -1,3 +1,4 @@
+import { LoaderCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { retrySetup, useModelSetup } from './modelSetup'
 
@@ -23,7 +24,12 @@ export function ModelSetupBanner() {
           </p>}
           {!pending && <p className="mt-0.5 text-[11px] text-muted-foreground">Check your internet connection and free disk space, then retry.</p>}
         </div>
-        {!pending && <Button size="sm" variant="secondary" onClick={() => void retrySetup()}>Retry setup</Button>}
+        {(!pending || starting) && (
+          <Button size="sm" variant="secondary" aria-busy={starting} disabled={starting} onClick={() => void retrySetup()}>
+            {starting && <LoaderCircle className="motion-safe:animate-spin" />}
+            Retry setup
+          </Button>
+        )}
       </div>
       {pending && status?.running && status.progress !== null && (
         <span

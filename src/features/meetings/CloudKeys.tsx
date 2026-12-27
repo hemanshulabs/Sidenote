@@ -1,4 +1,4 @@
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowUpRight, LoaderCircle } from 'lucide-react'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -94,7 +94,8 @@ export function CloudKeys() {
                 </span>
                 <div className="flex items-center gap-2">
                   {remove === slot && <Button size="sm" variant="ghost" onClick={() => setRemove(undefined)}>Cancel</Button>}
-                  <Button size="sm" variant="secondary" disabled={busy} onClick={() => remove === slot ? void change({ slot }) : setRemove(slot)}>
+                  <Button size="sm" variant="secondary" aria-busy={busy} disabled={busy} onClick={() => remove === slot ? void change({ slot }) : setRemove(slot)}>
+                    {busy && remove === slot && <LoaderCircle className="motion-safe:animate-spin" />}
                     {remove === slot ? 'Confirm removal' : 'Remove'}
                   </Button>
                 </div>
@@ -123,7 +124,10 @@ export function CloudKeys() {
                   placeholder="Groq API key"
                   className="h-8 min-w-0 flex-1 rounded-[7px] border border-[var(--border-strong)] bg-[var(--bg-input)] px-3 text-[12px] transition-colors focus:border-[var(--border-input-focus)] focus:outline-none"
                 />
-                <Button className="h-8 px-3" disabled={busy}>Add key</Button>
+                <Button className="h-8 px-3" aria-busy={busy} disabled={busy}>
+                  {busy && <LoaderCircle className="motion-safe:animate-spin" />}
+                  Add key
+                </Button>
               </form>
             )}
             {error && <p role="alert" className="text-[12px] text-red-400">{error}</p>}

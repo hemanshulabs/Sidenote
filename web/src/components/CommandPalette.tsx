@@ -1,5 +1,7 @@
-import { ArrowRight, Compass, Download, Layers, Moon, Search, Sun, X } from 'lucide-react'
+import { ArrowRight, BookOpen, Compass, Download, Layers, ListChecks, Moon, Search, Sun, Users, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
+
+export type NavTarget = 'overview' | 'session-flow' | 'features' | 'contributors' | 'docs' | 'download'
 
 export function CommandPalette({
   open,
@@ -11,7 +13,7 @@ export function CommandPalette({
   open: boolean
   theme: 'dark' | 'light'
   onClose: () => void
-  onNavigate: (target: 'overview' | 'features' | 'download') => void
+  onNavigate: (target: NavTarget) => void
   onToggleTheme: () => void
 }) {
   const [query, setQuery] = useState('')
@@ -19,7 +21,10 @@ export function CommandPalette({
 
   const items = [
     { id: 'overview', label: 'Overview', detail: 'Sidenote desktop landing', icon: Compass, action: () => onNavigate('overview') },
+    { id: 'session-flow', label: 'Workflow', detail: 'Animated brief, capture, overlay, and cleanup walkthrough', icon: ListChecks, action: () => onNavigate('session-flow') },
     { id: 'features', label: 'Features', detail: 'Transcription, brief context, AI and shortcuts', icon: Layers, action: () => onNavigate('features') },
+    { id: 'contributors', label: 'Contributors', detail: 'People building Sidenote on GitHub', icon: Users, action: () => onNavigate('contributors') },
+    { id: 'docs', label: 'Docs & guides', detail: 'Local model setup, AI routing, and screen-share checks', icon: BookOpen, action: () => onNavigate('docs') },
     { id: 'download', label: 'Download Sidenote', detail: 'Installers for Windows, macOS & Linux', icon: Download, action: () => onNavigate('download') },
     {
       id: 'theme',
@@ -114,22 +119,22 @@ export function CommandPalette({
                     }}
                     className={
                       selected
-                        ? 'flex w-full items-center justify-between gap-3 rounded-[6px] bg-[var(--accent-select-bg)] px-3 py-2.5 text-left transition-colors'
-                        : 'flex w-full items-center justify-between gap-3 rounded-[6px] px-3 py-2.5 text-left text-foreground transition-colors hover:bg-[var(--bg-hover)]'
+                        ? 'flex w-full items-center justify-between gap-3 rounded-[7px] bg-[var(--accent-soft)] px-3 py-2.5 text-left transition-colors'
+                        : 'flex w-full items-center justify-between gap-3 rounded-[7px] px-3 py-2.5 text-left text-foreground transition-colors hover:bg-[var(--bg-hover)]'
                     }
                   >
                     <div className="flex min-w-0 items-center gap-3">
-                      <Icon size={15} className={selected ? 'shrink-0 text-white' : 'shrink-0 text-muted'} />
+                      <Icon size={15} className={selected ? 'shrink-0 text-[var(--accent-text)]' : 'shrink-0 text-muted'} />
                       <div className="min-w-0">
-                        <p className={selected ? 'truncate text-[13.5px] font-medium text-white' : 'truncate text-[13.5px] font-medium text-foreground'}>
+                        <p className="truncate text-[13.5px] font-medium text-foreground">
                           {item.label}
                         </p>
-                        <p className={selected ? 'truncate text-[12px] text-white/80' : 'truncate text-[12px] text-muted'}>
+                        <p className="truncate text-[12px] text-muted">
                           {item.detail}
                         </p>
                       </div>
                     </div>
-                    <ArrowRight size={13.5} className={selected ? 'shrink-0 text-white' : 'shrink-0 text-muted'} />
+                    <ArrowRight size={13.5} className={selected ? 'shrink-0 text-[var(--accent-text)]' : 'shrink-0 text-muted'} />
                   </button>
                 </li>
               )

@@ -2,16 +2,12 @@ import { AccountButton } from './AccountButton'
 import {
   CalendarDays,
   Check,
-  ChevronDown,
   ChevronRight,
   Headphones,
-  Layers,
   MicOff,
   Plus,
   Search,
-  Settings2,
-  ShieldCheck,
-  SlidersHorizontal,
+  Settings,
   X,
 } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
@@ -22,7 +18,7 @@ import { cn } from '@/lib/utils'
 import { DocumentIcon } from './DocumentIcon'
 import { Tooltip } from './ui/tooltip'
 
-export type NavTab = 'home' | 'meetings' | 'shortcuts' | 'privacy' | 'preferences'
+export type NavTab = 'home' | 'meetings' | 'settings'
 
 type NavItem = {
   id: NavTab
@@ -37,27 +33,15 @@ const topNav: NavItem[] = [
 ]
 
 const workspaceNav: NavItem[] = [
-  { id: 'shortcuts', label: 'Shortcuts', shortcut: 'Ctrl+3', icon: SlidersHorizontal },
-  { id: 'privacy', label: 'Privacy & safety', shortcut: 'Ctrl+4', icon: ShieldCheck },
-  { id: 'preferences', label: 'Preferences', shortcut: 'Ctrl+5', icon: Settings2 },
+  { id: 'settings', label: 'Settings', shortcut: 'Ctrl+3', icon: Settings },
 ]
+
+import { BrandMark } from './BrandMark'
 
 export type ChecklistState = {
   privacyReviewed: boolean
   audioTested: boolean
   shareVerified: boolean
-}
-
-function BrandMark() {
-  return (
-    <img
-      src="/sidenote.svg"
-      alt=""
-      width={24}
-      height={24}
-      className="size-6 shrink-0"
-    />
-  )
 }
 
 export function Sidebar({
@@ -92,10 +76,9 @@ export function Sidebar({
     maxHeight: number
   } | null>(null)
 
-  const setupSteps: Array<{ label: string; done: boolean; target: NavTab }> = [
-    { label: 'Review privacy & safety', done: checklist.privacyReviewed, target: 'privacy' },
-    { label: 'Check meeting audio', done: checklist.audioTested, target: 'meetings' },
-    { label: 'Test screen sharing', done: checklist.shareVerified, target: 'meetings' },
+  const setupSteps: Array<{ label: string; done: boolean; action: () => void }> = [
+    { label: 'Check meeting audio', done: checklist.audioTested, action: () => onSelect('meetings') },
+    { label: 'Test screen sharing', done: checklist.shareVerified, action: () => onSelect('meetings') },
   ]
   const doneCount = setupSteps.filter((step) => step.done).length
 
@@ -276,11 +259,11 @@ export function Sidebar({
         <div className="flex flex-col">
           <div className="flex h-8 items-center justify-between px-1">
             <div className="flex min-w-0 items-center gap-2">
-              <BrandMark />
+              <BrandMark size={20} />
               <span
                 aria-hidden={!open}
                 className={cn(
-                  'truncate whitespace-nowrap text-[12px] font-medium tracking-tight text-foreground transition-[opacity,visibility] duration-150 motion-reduce:transition-none',
+                  'translate-y-[0.5px] truncate whitespace-nowrap text-[12.5px] font-semibold leading-none tracking-[-0.015em] text-foreground transition-[opacity,visibility] duration-150 motion-reduce:transition-none',
                   open ? 'visible opacity-100' : 'invisible opacity-0',
                 )}
               >
@@ -454,43 +437,29 @@ export function Sidebar({
 
           <div className="my-3 border-t border-[var(--border-subtle)]" />
 
-          <div>
-            {open && (
-              <div className="mb-1.5 flex h-7 items-center gap-0 pr-1 text-[11px] font-medium text-muted-foreground">
-                <span className="flex w-8 shrink-0 items-center justify-center">
-                  <Layers size={13} className="text-muted-foreground" />
-                </span>
-                <span className="truncate text-[11.5px] font-medium text-foreground/90">Workspace</span>
-                <span className="ml-auto rounded-[5px] border border-[var(--border-strong)] bg-secondary px-1.5 py-[1px] text-[10px] font-medium leading-[14px] text-muted-foreground">
-                  Local
-                </span>
-              </div>
-            )}
-            <nav className="flex flex-col gap-1">
-              {workspaceNav.map(renderNavButton)}
-            </nav>
-          </div>
+          <nav className="flex flex-col gap-1">
+            {workspaceNav.map(renderNavButton)}
+          </nav>
 
         </div>
 
         <div className="mt-auto space-y-3 pt-4">
-          <div
-            aria-hidden={!open}
-            className={cn(
-              'grid transition-[grid-template-rows,opacity,visibility] duration-200 ease-[var(--ease-out)] motion-reduce:transition-none',
-              open ? 'visible grid-rows-[1fr] opacity-100' : 'invisible pointer-events-none grid-rows-[0fr] opacity-0',
-            )}
-          >
-            <div className="min-h-0 overflow-hidden">
-              <div className="section-tray">
-                <details open={doneCount < setupSteps.length} className="group">
-                  <summary className="section-head cursor-pointer list-none">
+          {doneCount < setupSteps.length && (
+            <div
+              aria-hidden={!open}
+              className={cn(
+                'grid transition-[grid-template-rows,opacity,visibility] duration-200 ease-[var(--ease-out)] motion-reduce:transition-none',
+                open ? 'visible grid-rows-[1fr] opacity-100' : 'invisible pointer-events-none grid-rows-[0fr] opacity-0',
+              )}
+            >
+              <div className="min-h-0 overflow-hidden">
+                <div className="section-tray">
+                  <div className="section-head">
                     <span>Setup checklist</span>
                     <span className="ml-auto text-[11px] font-medium tabular-nums text-muted-foreground">
                       {doneCount}/{setupSteps.length}
                     </span>
-                    <ChevronDown size={12} className="text-muted-foreground transition-transform duration-180 ease-[var(--ease-out)] motion-reduce:transition-none group-open:rotate-180" />
-                  </summary>
+                  </div>
                   <div className="section-body overflow-hidden">
                     <div className="px-3 pb-2.5 pt-3">
                       <div
@@ -502,10 +471,7 @@ export function Sidebar({
                         className="h-[3px] w-full overflow-hidden rounded-full bg-secondary"
                       >
                         <div
-                          className={cn(
-                            'h-full origin-left rounded-full transition-transform duration-300 ease-[var(--ease-out)] motion-reduce:transition-none',
-                            doneCount === setupSteps.length ? 'bg-[var(--ready)]' : 'bg-[var(--accent-toggle)]',
-                          )}
+                          className="h-full origin-left rounded-full bg-[var(--accent-toggle)] transition-transform duration-300 ease-[var(--ease-out)] motion-reduce:transition-none"
                           style={{ transform: `scaleX(${doneCount / setupSteps.length})` }}
                         />
                       </div>
@@ -518,7 +484,7 @@ export function Sidebar({
                         <li key={step.label}>
                           <button
                             type="button"
-                            onClick={() => onSelect(step.target)}
+                            onClick={step.action}
                             className="group/item flex w-full items-center gap-2.5 px-3 py-2 text-left text-[11.5px] transition-colors hover:bg-[var(--bg-hover)]"
                           >
                             <span
@@ -551,10 +517,10 @@ export function Sidebar({
                       </button>
                     </div>
                   </div>
-                </details>
+                </div>
               </div>
             </div>
-          </div>
+          )}
 
           <div className="flex flex-col gap-2">
             {!open && (

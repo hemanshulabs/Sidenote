@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core'
+import { LoaderCircle } from 'lucide-react'
 import { useAudio, type Source } from './audio'
 import { useSlots } from '../meetings/useSlots'
 import { useMeetings } from '../meetings/meetings'
@@ -66,7 +67,10 @@ export function ShareCheck({ close }: { close: () => void }) {
           : phase === 'starting' ? 'Starting microphone...'
           : 'Microphone on'}{cloud ? ' / Groq ' + provider.toUpperCase() : ' / Local AI'}</span>
       ) : devices === null ? (
-        <button disabled={loading || busy} onClick={() => void listInputs()}>Test microphone</button>
+        <button aria-busy={loading || busy} disabled={loading || busy} onClick={() => void listInputs()} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+          {loading && <LoaderCircle size={13} className="motion-safe:animate-spin" />}
+          Test microphone
+        </button>
       ) : (
         <>
           <div className="mic-fields">
@@ -74,7 +78,10 @@ export function ShareCheck({ close }: { close: () => void }) {
               <option value="">{devices.length ? 'Select microphone' : 'No inputs found'}</option>
               {devices.map(([m, name], i) => <option key={m.stamp} value={m.stamp}>{i+1}. {name}</option>)}
             </select>
-            <button disabled={loading || busy} onClick={() => void listInputs()}>Refresh</button>
+            <button aria-busy={loading || busy} disabled={loading || busy} onClick={() => void listInputs()} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+              {loading && <LoaderCircle size={13} className="motion-safe:animate-spin" />}
+              Refresh
+            </button>
           </div>
           <div className="mic-fields">
             <select aria-label="Test brief" value={briefId} onChange={e => setBriefId(e.target.value)}>
@@ -88,15 +95,17 @@ export function ShareCheck({ close }: { close: () => void }) {
             </select>
           </div>
           <span>Use invented questions with permission. Audio stays local. {cloud
-            ? slots.length ? 'Groq receives detected questions, selected resume excerpts and a short job summary. Charges may apply.' : 'Add a Groq key in Preferences > Models first.'
+            ? slots.length ? 'Groq receives detected questions, selected resume excerpts and a short job summary. Charges may apply.' : 'Add a Groq key in Settings > Preferences first.'
             : 'Answers stay on this device.'}</span>
           {(!status?.speech || (!cloud && !status?.answers)) ? (
-            <button disabled={starting || status?.running} onClick={() => void retrySetup()}>
-              {starting || status?.running ? 'Installing models...' : 'Download local models'}
+            <button aria-busy={Boolean(starting || status?.running)} disabled={starting || status?.running} onClick={() => void retrySetup()} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+              {(starting || status?.running) && <LoaderCircle size={13} className="motion-safe:animate-spin" />}
+              Download local models
             </button>
           ) : (
-            <button disabled={!source || busy || loading || (cloud && !slots.length)}
-              onClick={() => { if (source) void control('test_mic', source, true) }}>
+            <button aria-busy={busy} disabled={!source || busy || loading || (cloud && !slots.length)}
+              onClick={() => { if (source) void control('test_mic', source, true) }} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+              {busy && <LoaderCircle size={13} className="motion-safe:animate-spin" />}
               {cloud ? 'Allow Groq and start microphone' : 'Start microphone'}
             </button>
           )}

@@ -1,4 +1,4 @@
-import { Pause, Play, Square } from 'lucide-react'
+import { LoaderCircle, Pause, Play, Square } from 'lucide-react'
 import { Tooltip } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import { phaseLabel, sourceName, useAudio } from './audio'
@@ -54,10 +54,11 @@ export function CaptureControls({ compact = false }: { compact?: boolean }) {
             type="button"
             className={button}
             aria-label={label}
+            aria-busy={busy}
             disabled={busy}
             onClick={() => void control(paused ? 'resume' : 'pause', undefined, paused)}
           >
-            {paused ? <Play size={12} /> : <Pause size={12} />}
+            {busy ? <LoaderCircle size={12} className="motion-safe:animate-spin" /> : paused ? <Play size={12} /> : <Pause size={12} />}
           </button>
         </Tooltip>
       )}
@@ -66,10 +67,11 @@ export function CaptureControls({ compact = false }: { compact?: boolean }) {
           type="button"
           className={button}
           aria-label={error ? 'Dismiss audio error' : 'Stop capture'}
+          aria-busy={busy}
           disabled={busy}
           onClick={() => void control('stop')}
         >
-          <Square size={11} />
+          {busy ? <LoaderCircle size={11} className="motion-safe:animate-spin" /> : <Square size={11} />}
         </button>
       </Tooltip>
     </div>

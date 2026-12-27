@@ -1,5 +1,5 @@
 import * as Dialog from '@radix-ui/react-dialog'
-import { AudioLines, Check, ChevronDown, Cloud, FileText, Laptop, ShieldCheck, Pencil, PictureInPicture2, Trash2, X } from 'lucide-react'
+import { AudioLines, Check, ChevronDown, Cloud, FileText, Laptop, LoaderCircle, ShieldCheck, Pencil, PictureInPicture2, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
 import { useModelSetup } from './modelSetup'
 import { Button } from '@/components/ui/button'
@@ -161,7 +161,7 @@ export function MeetingDialog({ initial, close, activate, edit }: {
                     <span className="mr-auto text-[12px] text-foreground">Permanently delete this meeting and its saved resume?</span>
                     {deleteError && <p role="alert" className="w-full text-[12px] text-[var(--destructive)]">We couldn’t delete this meeting. Please try again.</p>}
                     <Button variant="secondary" className="h-8 px-3" disabled={busy} onClick={() => setConfirmDelete(false)}>Cancel</Button>
-                    <Button variant="secondary" className="h-8 px-3 text-[var(--destructive)]" disabled={busy} onClick={async () => {
+                    <Button variant="secondary" className="h-8 px-3 text-[var(--destructive)]" aria-busy={busy} disabled={busy} onClick={async () => {
                       setBusy(true)
                       try {
                         await remove(meeting.id)
@@ -170,7 +170,10 @@ export function MeetingDialog({ initial, close, activate, edit }: {
                         setDeleteError(true)
                         setBusy(false)
                       }
-                    }}>Delete meeting</Button>
+                    }}>
+                      {busy && <LoaderCircle className="motion-safe:animate-spin" />}
+                      Delete meeting
+                    </Button>
                   </div>
                 ) : (
                   <>
@@ -180,8 +183,8 @@ export function MeetingDialog({ initial, close, activate, edit }: {
                       <Button variant="secondary" className="h-8 px-3" disabled={busy} onClick={() => { setProvider(null); setEditing(true) }}><Pencil /> Edit</Button>
                       {meeting.preparation === 'failed' && <Button variant="secondary" className="h-8 px-3" onClick={() => retry(meeting)}>Retry indexing</Button>}
                       {meeting.preparation === 'processing' && <span role="status" className="inline-flex items-center gap-1.5 text-[11.5px] text-muted-foreground"><span className="size-2.5 animate-spin rounded-full border-[1.5px] border-current border-r-transparent" />Processing</span>}
-                      <Button className="ml-auto h-8 px-3.5" aria-describedby={cloud ? "answer-permission" : undefined} disabled={busy || blocked || meeting.preparation !== 'ready'} onClick={() => void start(meeting)}>
-                        <PictureInPicture2 /> {busy ? 'Opening…' : cloud && !blocked ? 'Allow & activate' : 'Activate'}
+                      <Button className="ml-auto h-8 px-3.5" aria-busy={busy} aria-label={busy ? 'Opening overlay' : undefined} aria-describedby={cloud ? "answer-permission" : undefined} disabled={busy || blocked || meeting.preparation !== 'ready'} onClick={() => void start(meeting)}>
+                        {busy ? <LoaderCircle className="motion-safe:animate-spin" /> : <PictureInPicture2 />} {cloud && !blocked ? 'Allow & activate' : 'Activate'}
                       </Button>
                     </div>
                   </>

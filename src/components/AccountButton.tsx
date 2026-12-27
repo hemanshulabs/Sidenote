@@ -1,4 +1,4 @@
-import { CircleUserRound, LogIn, X } from 'lucide-react'
+import { CircleUserRound, LoaderCircle, LogIn, X } from 'lucide-react'
 import { useRef } from 'react'
 import { accountAction, cancelLogin, useAccount } from '@/lib/account'
 import { cn } from '@/lib/utils'
@@ -8,9 +8,12 @@ export function AccountButton({ open }: { open: boolean }) {
   const { email, retry, pending, message } = useAccount()
   const dialog = useRef<HTMLDialogElement>(null)
   const waiting = pending === 'login'
-  const label = waiting ? 'Cancel login' : pending === 'logout' ? 'Signing out…'
+  const loggingOut = pending === 'logout'
+  const restoring = pending === 'restore'
+  const label = waiting ? 'Cancel login'
     : email || (retry ? 'Retry sign-in' : 'Log in')
-  const Icon = waiting ? X : email ? CircleUserRound : LogIn
+  const busy = loggingOut || restoring || waiting
+  const Icon = busy ? LoaderCircle : email ? CircleUserRound : LogIn
   function click() {
     if (waiting) cancelLogin()
     else if (email || retry) dialog.current?.showModal()
@@ -22,13 +25,14 @@ export function AccountButton({ open }: { open: boolean }) {
       {message || 'Finish signing in in your browser.'}
     </p>}
     <Tooltip label={message || label} side="right" disabled={open} fullWidth>
-      <button type="button" onClick={click} aria-label={label}
+      <button type="button" onClick={click} aria-label={waiting ? 'Cancel login' : loggingOut ? 'Signing out' : restoring ? 'Restoring session' : label}
+        aria-busy={busy}
         disabled={pending !== null && !waiting}
         className={cn(
           'surface-btn flex h-8 items-center justify-center gap-1.5 overflow-hidden rounded-[7px] text-[12px] font-medium text-foreground',
           open ? 'w-full px-3' : 'w-8',
         )}>
-        <Icon size={14} aria-hidden="true" className="shrink-0" />
+        <Icon size={14} aria-hidden="true" className={cn('shrink-0', busy && 'motion-safe:animate-spin')} />
         {open && <span className="truncate whitespace-nowrap">{label}</span>}
       </button>
     </Tooltip>
@@ -44,9 +48,9 @@ export function AccountButton({ open }: { open: boolean }) {
           <p className="text-[11.5px] leading-4 text-muted-foreground">Signing out leaves this computer’s local workspace in place.</p>
         </div>
         <div className="grid gap-1.5 border-t border-[var(--border-subtle)] p-3">
-          {retry && <button className="surface-btn h-8 rounded-[7px] px-3 text-[12px] font-medium text-foreground" onClick={() => void accountAction('restore')}>Retry connection</button>}
-          <button className="surface-btn h-8 rounded-[7px] px-3 text-[12px] font-medium text-[var(--destructive)]" onClick={() => void accountAction('logout')}>Sign out</button>
-          <button className="surface-btn h-8 rounded-[7px] px-3 text-[12px] font-medium text-[var(--destructive)]" onClick={() => void accountAction('logout', true)}>Sign out on all devices</button>
+          {retry && <button aria-busy={restoring} disabled={pending !== null} className="surface-btn inline-flex h-8 items-center justify-center gap-1.5 rounded-[7px] px-3 text-[12px] font-medium text-foreground" onClick={() => void accountAction('restore')}>{restoring && <LoaderCircle size={13} className="shrink-0 motion-safe:animate-spin" />}Retry connection</button>}
+          <button aria-busy={loggingOut} disabled={pending !== null} className="surface-btn inline-flex h-8 items-center justify-center gap-1.5 rounded-[7px] px-3 text-[12px] font-medium text-[var(--destructive)]" onClick={() => void accountAction('logout')}>{loggingOut && <LoaderCircle size={13} className="shrink-0 motion-safe:animate-spin" />}Sign out</button>
+          <button aria-busy={loggingOut} disabled={pending !== null} className="surface-btn inline-flex h-8 items-center justify-center gap-1.5 rounded-[7px] px-3 text-[12px] font-medium text-[var(--destructive)]" onClick={() => void accountAction('logout', true)}>{loggingOut && <LoaderCircle size={13} className="shrink-0 motion-safe:animate-spin" />}Sign out on all devices</button>
         </div>
       </form>
     </dialog>

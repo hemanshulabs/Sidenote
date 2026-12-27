@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Check, CircleAlert, Laptop, LoaderCircle, Moon, ShieldCheck, Sun } from 'lucide-react'
 import { GitHubIcon, GoogleIcon } from './components/ProviderIcons'
+import { applyFavicon, getLogoSrc } from './lib/themeAssets'
 import '@fontsource-variable/inter'
 import './login.css'
 
@@ -57,10 +58,12 @@ export function Login() {
   const ready = initial === 'ready'
 
   useEffect(() => {
-    document.documentElement.dataset.theme = light ? 'light' : 'dark'
+    const mode = light ? 'light' : 'dark'
+    document.documentElement.dataset.theme = mode
+    applyFavicon(mode)
     const metaTheme = document.querySelector('meta[name="theme-color"]')
     if (metaTheme) {
-      metaTheme.setAttribute('content', light ? '#f5f5f5' : '#1c1c1c')
+      metaTheme.setAttribute('content', light ? '#ececec' : '#141414')
     }
   }, [light])
 
@@ -87,111 +90,107 @@ export function Login() {
     }
   }
 
+  const logoSrc = getLogoSrc(light ? 'light' : 'dark')
+  const statusTone = complete || ready ? 'ready' : failed ? 'error' : 'idle'
+  const statusLabel = complete
+    ? 'Desktop connected'
+    : failed
+      ? 'Connection incomplete'
+      : ready
+        ? 'Desktop request active'
+        : 'Waiting for desktop app'
+
   return (
     <main className="account-page" data-theme={light ? 'light' : 'dark'}>
-      <header className="account-topbar">
-        <div className="account-topbar-inner">
-          <div className="account-topbar-left">
-            <a href="/" className="account-brand">
-              <img src="/sidenote.svg" width="24" height="24" alt="" />
-              <span>Sidenote</span>
-            </a>
-            <span className="account-topbar-divider" aria-hidden="true" />
-            <span className="account-topbar-label">{signup ? 'Sign up' : 'Log in'}</span>
-          </div>
-          <div className="account-topbar-right">
-            <button
-              type="button"
-              className="account-theme"
-              onClick={() => setLight(!light)}
-              aria-label={light ? 'Switch to dark theme' : 'Switch to light theme'}
-            >
-              {light ? <Moon size={16} /> : <Sun size={16} />}
-            </button>
-          </div>
-        </div>
-      </header>
+      <button
+        type="button"
+        className="account-theme account-theme-corner"
+        onClick={() => setLight(!light)}
+        aria-label={light ? 'Switch to dark theme' : 'Switch to light theme'}
+      >
+        {light ? <Moon size={15} /> : <Sun size={15} />}
+      </button>
 
       <div className="account-shell">
-        <section className="account-card" aria-labelledby="account-title">
-          {complete || failed ? (
-            <div className="account-result-state">
-              <div className="account-state-icon" data-state={complete ? 'complete' : 'failed'} aria-hidden="true">
-                {complete ? <Check size={18} strokeWidth={2.25} /> : <CircleAlert size={18} strokeWidth={2} />}
-              </div>
-              <h1 id="account-title">{title}</h1>
-              <p className="account-subtitle">{description}</p>
-              <div className="account-result-pill" data-state={complete ? 'complete' : 'failed'} role="status">
-                <span className="account-dot" aria-hidden="true" />
-                {complete ? 'Desktop connected' : 'Desktop connection incomplete'}
-              </div>
-            </div>
-          ) : (
-            <>
-              <div className="account-head">
-                <img src="/sidenote.svg" width="36" height="36" alt="" className="account-mark" />
+        <section className="account-tray" aria-labelledby="account-title">
+          <div className="account-tray-head">
+            <span className="account-tray-title">{signup ? 'Create account' : 'Sign in'}</span>
+            <span className="account-status" data-tone={statusTone} role="status">
+              <span className="account-dot" aria-hidden="true" />
+              <span>{statusLabel}</span>
+            </span>
+          </div>
+
+          <div className="account-card">
+            {complete || failed ? (
+              <div className="account-result-state">
+                <div className="account-state-icon" data-state={complete ? 'complete' : 'failed'} aria-hidden="true">
+                  {complete ? <Check size={18} strokeWidth={2.25} /> : <CircleAlert size={18} strokeWidth={2} />}
+                </div>
                 <h1 id="account-title">{title}</h1>
                 <p className="account-subtitle">{description}</p>
-                {ready && (
-                  <p className="account-ready-pill" role="status">
-                    <span className="account-dot" aria-hidden="true" />
-                    Desktop request active
-                  </p>
-                )}
+                <a href="/" className="account-return-btn">Return to Sidenote</a>
               </div>
+            ) : (
+              <>
+                <div className="account-head">
+                  <span className="account-mark" aria-hidden="true">
+                    <img src={logoSrc} width="44" height="44" alt="" className="account-mark-img" />
+                  </span>
+                  <h1 id="account-title">{title}</h1>
+                  <p className="account-subtitle">{description}</p>
+                </div>
 
-              <fieldset className="account-providers" disabled={busy !== null || desktop} aria-label="Sign-in providers">
-                {(['google', 'github'] as const).map(provider => {
-                  const name = provider === 'google' ? 'Google' : 'GitHub'
-                  const active = busy === provider
-                  return (
-                    <button
-                      type="button"
-                      key={provider}
-                      className={`provider-btn provider-btn-${provider}`}
-                      aria-busy={active || undefined}
-                      onClick={() => void submit(provider)}
-                    >
-                      <span className="provider-icon" aria-hidden="true">
-                        {active
-                          ? <LoaderCircle size={17} className="motion-safe:animate-spin" />
-                          : provider === 'google' ? <GoogleIcon /> : <GitHubIcon size={18} />}
-                      </span>
-                      <span>{signup ? 'Sign up with ' : 'Continue with '}{name}</span>
-                    </button>
-                  )
-                })}
-              </fieldset>
+                <fieldset className="account-providers" disabled={busy !== null || desktop} aria-label="Sign-in providers">
+                  {(['google', 'github'] as const).map(provider => {
+                    const name = provider === 'google' ? 'Google' : 'GitHub'
+                    const active = busy === provider
+                    return (
+                      <button
+                        type="button"
+                        key={provider}
+                        className={`provider-btn provider-btn-${provider}`}
+                        data-busy={active || undefined}
+                        aria-busy={active || undefined}
+                        onClick={() => void submit(provider)}
+                      >
+                        <span className="provider-icon" aria-hidden="true">
+                          {active
+                            ? <LoaderCircle size={17} className="provider-spinner" />
+                            : provider === 'google' ? <GoogleIcon /> : <GitHubIcon size={17} />}
+                        </span>
+                        <span>{signup ? 'Sign up with ' : 'Continue with '}{name}</span>
+                      </button>
+                    )
+                  })}
+                </fieldset>
 
-              <div
-                className="account-hint"
-                data-tone={notice ? 'error' : desktop ? 'muted' : 'safe'}
-                role="status"
-              >
-                {notice ? <CircleAlert size={14} /> : desktop ? <Laptop size={14} /> : <ShieldCheck size={14} />}
-                <span>
-                  {notice || (desktop
-                    ? 'Open Sidenote on this computer and select Log in to enable these options.'
-                    : 'Only continue if you started this request in Sidenote on this computer.')}
-                </span>
-              </div>
-
-              <footer className="account-switch">
-                <span>{signup ? 'Already have an account?' : 'New to Sidenote?'}</span>
-                <a
-                  href={(signup ? '/login' : '/signup') + (light ? '?theme=light' : '')}
-                  className="account-switch-link"
+                <div
+                  className="account-hint"
+                  data-tone={notice ? 'error' : desktop ? 'muted' : 'safe'}
+                  role="status"
                 >
-                  {signup ? 'Log in' : 'Sign up'}
-                </a>
-              </footer>
-            </>
-          )}
-        </section>
+                  {notice ? <CircleAlert size={14} /> : desktop ? <Laptop size={14} /> : <ShieldCheck size={14} />}
+                  <span>
+                    {notice || (desktop
+                      ? 'Open Sidenote on this computer and select Log in to enable these options.'
+                      : 'Only continue if you started this request in Sidenote on this computer.')}
+                  </span>
+                </div>
 
-        <p className="account-footnote">
-          Optional account · Your local workspace stays on this device.
-        </p>
+                <footer className="account-switch">
+                  <span>{signup ? 'Already have an account?' : 'New to Sidenote?'}</span>
+                  <a
+                    href={(signup ? '/login' : '/signup') + (light ? '?theme=light' : '')}
+                    className="account-switch-link"
+                  >
+                    {signup ? 'Log in' : 'Sign up'}
+                  </a>
+                </footer>
+              </>
+            )}
+          </div>
+        </section>
       </div>
     </main>
   )

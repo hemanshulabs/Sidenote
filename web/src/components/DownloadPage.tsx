@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { releaseUrl, repoUrl } from '../data/sidenote'
 import { detectPlatform } from '../data/platform'
 import type { PlatformId, useRelease } from '../data/release'
+import { getLogoSrc, type AppTheme } from '../lib/themeAssets'
 
 const platforms: Array<{ id: PlatformId; label: string; requirement: string; formats: string }> = [
   { id: 'windows', label: 'Windows', requirement: 'Windows 11 · 64-bit', formats: '.exe setup installer' },
@@ -16,7 +17,7 @@ const help = [
   ['Do I need an API key?', 'Local AI works without a key once setup finishes. For Cloud AI, add your own Groq key under Preferences, then Models & API keys. Groq limits and charges may apply.'],
 ]
 
-export function DownloadPage({ release, failed, retry }: ReturnType<typeof useRelease>) {
+export function DownloadPage({ release, failed, retry, theme = 'dark' }: ReturnType<typeof useRelease> & { theme?: AppTheme }) {
   const [selected, setSelected] = useState<PlatformId | null>(detectPlatform)
   const platform = platforms.find(item => item.id === selected) ?? platforms[0]
   const assets = selected === null ? [] : release?.assets[selected] ?? []
@@ -31,8 +32,15 @@ export function DownloadPage({ release, failed, retry }: ReturnType<typeof useRe
 
   return (
     <div className="panel-enter mx-auto max-w-[660px] px-5 py-16 sm:px-8 sm:py-22">
-      <section className="rounded-[8px] border border-[var(--border-strong)] bg-elevated p-8 text-center sm:p-11">
-        <img src="/sidenote.svg" alt="" width={48} height={48} className="mx-auto mb-5 size-12 rounded-[12px]" />
+      <section className="section-tray">
+        <div className="section-head">
+          <span>Download</span>
+          <span>Windows · macOS · Linux</span>
+        </div>
+        <div className="section-body p-8 text-center sm:p-11">
+        <span className="mx-auto mb-5 block size-12" aria-hidden="true">
+          <img src={getLogoSrc(theme)} alt="" width={48} height={48} className="brand-mark" />
+        </span>
         <h1 className="text-[32px] font-medium tracking-[-0.03em] text-foreground sm:text-[38px] sm:leading-[1.1]">
           Download Sidenote
         </h1>
@@ -153,12 +161,17 @@ export function DownloadPage({ release, failed, retry }: ReturnType<typeof useRe
         </p>
           </>
         )}
+        </div>
       </section>
 
       <section
-        className="mt-6 divide-y divide-[var(--border-subtle)] rounded-[8px] border border-[var(--border-subtle)] bg-elevated px-6"
+        className="section-tray mt-6"
         aria-label="Installation help"
       >
+        <div className="section-head">
+          <span>Installation help</span>
+        </div>
+        <div className="section-body divide-y divide-[var(--border-subtle)] px-5">
         {help.map(([title, body]) => (
           <details key={title} className="group">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-[14.5px] font-medium text-foreground transition-colors hover:text-[var(--accent-text)]">
@@ -171,6 +184,7 @@ export function DownloadPage({ release, failed, retry }: ReturnType<typeof useRe
             <p className="pb-5 text-[13.5px] leading-[1.65] text-muted">{body}</p>
           </details>
         ))}
+        </div>
       </section>
     </div>
   )

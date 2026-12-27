@@ -1,12 +1,13 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import { Channel, invoke, isTauri } from "@tauri-apps/api/core"
 import { useAudio } from "@/features/audio/audio"
-import { ArrowDownToLine, ArrowUpRight, CircleHelp, FileText, Headphones, LockKeyhole, SlidersHorizontal, X } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpRight, CircleHelp, FileText, Headphones, LoaderCircle, LockKeyhole, SlidersHorizontal, X } from 'lucide-react'
 import { useEffect, useState, useRef, useCallback } from 'react'
 import { getRuntimeInfo } from '@/lib/runtime'
 import { Button } from './ui/button'
 import { NotificationsPopover } from './Popovers'
 import { Tooltip } from './ui/tooltip'
+import { BrandMark } from './BrandMark'
 
 type UpdateInfo = { published?: string; latest: string; available: boolean; configured: boolean }
 
@@ -65,7 +66,7 @@ export function About() {
         <Dialog.Overlay className="modal-backdrop fixed inset-0 z-50 bg-black/55" />
         <Dialog.Content className="modal-surface fixed left-1/2 top-1/2 z-50 flex max-h-[90dvh] w-[min(92vw,420px)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[12px]">
           <div className="flex items-start gap-3 border-b border-[var(--border-subtle)] px-5 py-4 pr-12">
-            <img src="/sidenote.svg" alt="" width={34} height={34} className="mt-0.5 size-[34px] shrink-0" />
+            <BrandMark size={34} className="mt-0.5" />
             <div className="min-w-0 flex-1">
               <Dialog.Title className="text-[16px] font-medium leading-6 tracking-[-0.018em] text-foreground">
                 <span className="sr-only">About </span>Sidenote
@@ -153,7 +154,8 @@ export function About() {
                     ) : (
                       <p className="w-full text-[11.5px] text-muted-foreground">In-app installation is unavailable in this build.</p>
                     ))}
-                    <Button variant="secondary" size="sm" disabled={phase === 'checking'} onClick={() => void check()}>
+                    <Button variant="secondary" size="sm" aria-busy={phase === 'checking'} disabled={phase === 'checking'} onClick={() => void check()}>
+                      {phase === 'checking' && <LoaderCircle className="motion-safe:animate-spin" />}
                       Check for updates
                     </Button>
                   </div>

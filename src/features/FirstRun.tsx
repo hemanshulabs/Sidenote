@@ -4,6 +4,7 @@ import { ArrowRight, AudioLines, Brain, Check, CircleAlert, CircleCheck, LoaderC
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
+import { BrandMark } from '@/components/BrandMark'
 import { observeModels, retrySetup, useModelSetup } from './meetings/modelSetup'
 
 const checks = [
@@ -98,9 +99,10 @@ export function FirstRun({ onComplete }: { onComplete: () => void }) {
     }
   }
 
-  const label = step === 0 ? (failure ? 'Retry checks' : complete ? 'Continue' : 'Checking…')
+  const label = step === 0 ? (failure ? 'Retry checks' : 'Continue')
     : step === 2 ? 'Open Sidenote'
-    : ready ? 'Continue' : busy ? 'Installing…' : requested ? 'Retry installation' : 'Install models'
+    : ready ? 'Continue' : requested ? 'Retry installation' : 'Install models'
+  const buttonBusy = (step === 0 && !failure && !complete) || (step === 1 && !ready && busy) || (step === 2 && saving)
   const disabled = step === 0 ? !failure && !complete
     : step === 1 ? busy || (!status && !error) : saving || !accepted
   const warnings = [false, results[1] < 4096, !ready && results[2] < 1024]
@@ -120,7 +122,7 @@ export function FirstRun({ onComplete }: { onComplete: () => void }) {
   return <main className="flex h-dvh flex-col overflow-hidden rounded-xl border border-[var(--border-popover)] bg-card text-xs text-foreground">
     <header data-tauri-drag-region className="flex h-12 shrink-0 items-center justify-between pl-5 pr-3">
       <span className="pointer-events-none flex items-center gap-2 font-medium tracking-tight">
-        <img src="/sidenote.svg" alt="" className="size-6" /> Sidenote
+        <BrandMark size={20} /> <span className="translate-y-[0.5px] leading-none">Sidenote</span>
         <span className="h-3 w-px bg-[var(--border-popover)]" />
         <span className="font-normal text-muted-foreground">Setup</span>
       </span>
@@ -206,9 +208,11 @@ export function FirstRun({ onComplete }: { onComplete: () => void }) {
       </Button>
       <div className="flex-1" />
       {step === 0 && complete && <Button variant="secondary" className="h-8 px-3" onClick={restart}><RefreshCw />Check again</Button>}
-      <Button className="h-8 px-3" disabled={disabled} onClick={() => void advance()}>
-        {step === 1 && !ready ? <Download /> : step === 2 ? <ShieldCheck /> : null}
-        {label}{(step === 0 || (step === 1 && ready)) && <ArrowRight />}
+      <Button className="h-8 px-3" aria-busy={buttonBusy} disabled={disabled} onClick={() => void advance()}>
+        {buttonBusy
+          ? <LoaderCircle className="motion-safe:animate-spin" />
+          : step === 1 && !ready ? <Download /> : step === 2 ? <ShieldCheck /> : null}
+        {label}{!buttonBusy && (step === 0 || (step === 1 && ready)) && <ArrowRight />}
       </Button>
     </footer>
   </main>

@@ -118,7 +118,7 @@ export function OverlayPreview() {
           <aside className="hidden flex-col justify-between border-r border-[var(--border-strong)] bg-background p-3 select-none md:flex">
             <div className="space-y-3">
               <div className="flex h-6 items-center gap-2 px-0.5">
-                <img src="/sidenote.svg" alt="" width={20} height={20} className="size-5 shrink-0" />
+                <img src="/light-img.png" alt="" width={20} height={20} className="size-5 shrink-0 rounded-[4px]" />
                 <span className="text-[12px] font-medium tracking-tight text-foreground">Sidenote</span>
               </div>
 
@@ -239,8 +239,8 @@ export function OverlayPreview() {
                 <p className="text-[14px] font-medium tracking-[-0.01em] text-foreground">{item.role}</p>
                 <p className="text-[11.5px] text-muted">{item.company} · Active overlay preview</p>
               </div>
-              <span className="inline-flex items-center gap-1.5 rounded-[5px] border border-[var(--border-popover)] px-2 py-0.5 text-[10.5px] font-medium text-foreground/90">
-                <span className="size-1.5 rounded-full bg-[var(--ready)]" />
+              <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-foreground/90">
+                <span className="size-[6px] rounded-[2px] bg-[var(--ready)]" />
                 Ready
               </span>
             </div>
@@ -266,7 +266,7 @@ export function OverlayPreview() {
                           onClick={() => setAnswerOnly(prev => !prev)}
                           className={
                             answerOnly
-                              ? 'rounded-[5px] bg-[#2563eb] px-2 py-1 text-[11px] font-semibold text-white transition-colors'
+                              ? 'rounded-[5px] bg-[#d44808] px-2 py-1 text-[11px] font-medium text-white transition-colors'
                               : 'rounded-[5px] border border-white/15 px-2 py-1 text-[11px] font-medium text-[#d4d4d4] transition-colors hover:bg-white/5 hover:text-white'
                           }
                         >
@@ -323,7 +323,7 @@ export function OverlayPreview() {
 
                       <p
                         style={{ fontSize: `${fontSize}px` }}
-                        className="border-l-[2px] border-[#3b82f6] pl-3.5 leading-[1.6] font-normal text-white transition-[font-size] duration-150 motion-reduce:transition-none"
+                        className="border-l-[2px] border-[#ea580c] pl-3.5 leading-[1.6] font-normal text-white transition-[font-size] duration-150 motion-reduce:transition-none"
                       >
                         {item.answer}
                       </p>

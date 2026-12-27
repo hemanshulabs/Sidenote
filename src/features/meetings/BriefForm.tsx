@@ -1,6 +1,6 @@
 import { isTauri } from '@tauri-apps/api/core'
 import * as Dialog from '@radix-ui/react-dialog'
-import { ArrowRight, BriefcaseBusiness, FileText, Trash2, Upload } from 'lucide-react'
+import { ArrowRight, BriefcaseBusiness, FileText, LoaderCircle, Trash2, Upload } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { emptyBrief, parseSkills, type Brief } from './agent'
@@ -145,10 +145,13 @@ export function BriefForm({ meeting, onPrepared, onCancel }: {
                   type="button"
                   variant="secondary"
                   size="sm"
+                  aria-busy={importing}
+                  aria-label={importing ? 'Importing resume' : 'Replace'}
                   disabled={importing || saving}
                   onClick={() => upload.current?.click()}
                 >
-                  {importing ? 'Importing…' : 'Replace'}
+                  {importing && <LoaderCircle className="motion-safe:animate-spin" />}
+                  Replace
                 </Button>
                 <Button
                   type="button"
@@ -169,6 +172,8 @@ export function BriefForm({ meeting, onPrepared, onCancel }: {
           ) : (
             <button
               type="button"
+              aria-busy={importing}
+              aria-label={importing ? 'Importing resume' : 'Upload PDF or TXT'}
               disabled={importing || saving}
               onClick={() => upload.current?.click()}
               className={`flex w-full flex-col items-center justify-center gap-1.5 rounded-[8px] border border-dashed px-4 py-6 text-center transition-colors ${
@@ -177,9 +182,11 @@ export function BriefForm({ meeting, onPrepared, onCancel }: {
                   : 'border-[var(--border-strong)] bg-[var(--bg-input)] hover:border-[var(--border-popover)] hover:bg-[var(--bg-card-nested)]'
               }`}
             >
-              <Upload size={16} className="text-muted-foreground" />
+              {importing
+                ? <LoaderCircle size={16} className="text-muted-foreground motion-safe:animate-spin" />
+                : <Upload size={16} className="text-muted-foreground" />}
               <span className="text-[12px] font-medium text-foreground">
-                {importing ? 'Importing resume…' : 'Upload PDF or TXT'}
+                Upload PDF or TXT
               </span>
               <span className="text-[11px] font-normal text-muted-foreground">
                 Click to choose or drop a file here (up to 5 MB, 20 pages)
@@ -201,7 +208,10 @@ export function BriefForm({ meeting, onPrepared, onCancel }: {
         {error && <p role="alert" className="mb-2.5 text-[12px] text-[var(--destructive)]">{error}</p>}
         <div className="flex items-center justify-between gap-2">
           <Button type="button" variant="secondary" className="h-8 px-3" disabled={saving} onClick={onCancel}>Cancel</Button>
-          <Button type="submit" className="h-8 px-3.5" disabled={importing || saving}>Save meeting <ArrowRight /></Button>
+          <Button type="submit" className="h-8 px-3.5" aria-busy={saving} disabled={importing || saving}>
+            {saving && <LoaderCircle className="motion-safe:animate-spin" />}
+            Save meeting {!saving && <ArrowRight />}
+          </Button>
         </div>
       </div>
     </form>

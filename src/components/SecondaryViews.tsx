@@ -1,12 +1,11 @@
 import { EyeOff, Lock, MicOff, ShieldCheck } from 'lucide-react'
 import { Button } from './ui/button'
-import type { NavTab } from './Sidebar'
 
 export function SecondaryView({
   tab,
   onReturnHome,
 }: {
-  tab: Exclude<NavTab, 'home' | 'meetings' | 'preferences'>
+  tab: 'shortcuts' | 'privacy'
   onReturnHome: () => void
 }) {
   if (tab === 'shortcuts') {

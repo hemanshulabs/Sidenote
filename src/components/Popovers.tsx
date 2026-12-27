@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 import { RELEASE_HIGHLIGHTS } from '@/lib/whatsNew'
 import { Button } from './ui/button'
 import { Tooltip } from './ui/tooltip'
+import { BrandMark } from './BrandMark'
 
 function usePopover(initial = false) {
   const [open, setOpen] = useState(initial)
@@ -278,7 +279,7 @@ export function NotificationsPopover({ release, runtime, phase, refresh, review 
 
           {release && (
             <div className="flex items-start gap-3 p-3.5">
-              <img src="/sidenote.svg" width={32} height={32} alt="" className="mt-0.5 size-8 shrink-0" />
+              <BrandMark size={30} className="mt-0.5" />
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-[12.5px] font-medium text-foreground">Sidenote v{release.latest}</h3>

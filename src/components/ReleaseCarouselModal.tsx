@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react'
 import { useState } from 'react'
+import { BrandMark } from './BrandMark'
 import { RELEASE_HIGHLIGHTS, type ReleaseHighlight } from '@/lib/whatsNew'
 import { Button } from './ui/button'
 
@@ -153,7 +154,7 @@ function SlideVisual({ slide, version }: { slide: ReleaseHighlight; version: str
     return (
       <div className="pointer-events-none flex h-[126px] w-full max-w-[392px] flex-col justify-between rounded-[8px] border border-[var(--border-strong)] bg-card p-4 select-none">
         <div className="flex items-center gap-3">
-          <img src="/sidenote.svg" alt="" width={32} height={32} className="size-8 shrink-0" />
+          <BrandMark size={30} />
           <div className="min-w-0 flex-1">
             <p className="text-[12.5px] font-medium leading-4 text-foreground tabular-nums">Sidenote v{version}</p>
             <p className="mt-1 text-[11px] leading-4 text-muted-foreground">Signed release · Manual restart</p>
@@ -174,7 +175,7 @@ function SlideVisual({ slide, version }: { slide: ReleaseHighlight; version: str
   return (
     <div className="pointer-events-none flex h-[126px] w-full max-w-[392px] flex-col justify-center rounded-[8px] border border-[var(--border-strong)] bg-card p-5 select-none">
       <div className="flex items-center gap-3">
-        <img src="/sidenote.svg" alt="" width={28} height={28} className="size-7 shrink-0" />
+        <BrandMark size={26} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-[13px] font-medium leading-5 text-foreground">{slide.title}</p>
           <p className="mt-0.5 line-clamp-2 text-[11.5px] leading-4 text-muted-foreground">{slide.summary}</p>
@@ -242,7 +243,7 @@ export function ReleaseCarouselModal({
         >
           <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-3.5">
             <div className="flex items-center gap-2">
-              <img src="/sidenote.svg" alt="" width={18} height={18} className="size-[18px] shrink-0" />
+              <BrandMark size={18} />
               <span className="text-[12.5px] font-medium text-foreground tabular-nums">
                 What’s new in v{version}
               </span>

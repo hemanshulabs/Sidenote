@@ -1,6 +1,7 @@
 import express from 'express'
 import cookieParser from 'cookie-parser'
 import { rateLimit } from 'express-rate-limit'
+import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { random } from './sessions.mjs'
 import { Denied } from './firebase.mjs'
@@ -112,6 +113,11 @@ export function createApp({ origin, identity, store, proxies = 0 }) {
   })
 
   app.use('/auth', (_req, res) => res.sendStatus(404))
+  // Only the auth server enables the account UI in the shared web build.
+  app.get(['/login', '/signup'], async (_req, res) => {
+    const html = await readFile(dist + 'index.html', 'utf8')
+    res.type('html').send(html.replace('<body>', '<body data-desktop-auth>'))
+  })
   app.use(express.static(dist))
   app.get('/{*path}', (_req, res) => res.sendFile(dist + 'index.html'))
   app.use((error, _req, res, _next) => {
