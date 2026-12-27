@@ -56,4 +56,34 @@ describe('restoring the feedback outbox', () => {
     await vi.advanceTimersByTimeAsync(1)
     expect(fetch).toHaveBeenCalledTimes(1)
   })
+
+  it('aborts a stalled browser fetch after 15 seconds, marks it failed, and schedules retry', async () => {
+    vi.useFakeTimers()
+    const queued = { ...failed, id: 'stalled-1', status: 'queued', attempts: 0 }
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify([queued]), setItem: vi.fn() })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_url: string, init?: RequestInit) => new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))
+      })),
+    )
+    const { useFeedback } = await import('./outbox')
+    expect(useFeedback.getState().items[0].status).toBe('sending')
+    expect(fetch).toHaveBeenCalledTimes(1)
+
+    await vi.advanceTimersByTimeAsync(14_999)
+    expect(useFeedback.getState().items[0].status).toBe('sending')
+
+    await vi.advanceTimersByTimeAsync(1)
+    expect(useFeedback.getState().items[0]).toMatchObject({
+      status: 'failed',
+      error: 'network',
+      attempts: 1,
+    })
+
+    await vi.advanceTimersByTimeAsync(59_999)
+    expect(fetch).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(fetch).toHaveBeenCalledTimes(2)
+  })
 })
