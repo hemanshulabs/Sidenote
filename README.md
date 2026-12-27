@@ -153,7 +153,7 @@ Sign-in is optional. Select **Log in** in the desktop sidebar, finish in the sys
 | Server variable | Value |
 | --- | --- |
 | `AUTH_ORIGIN` | Public HTTPS origin with no path or trailing slash, e.g. `https://login.example.invalid` |
-| `DATABASE_URL` | Use Altare’s Connect app action to inject the PostgreSQL URI. Only an optional sslmode=require or sslmode=verify-full query is accepted. The server enforces certificate verification separately. |
+| `DATABASE_URL` | Use Altare’s Connect app action. The server prefers the complete set of linked PGHOST, PGPORT, PGUSER, PGPASSWORD and PGDATABASE fields. The fallback URI accepts only an optional sslmode=require or sslmode=verify-full query. Certificate verification stays enabled. |
 | `PG_CA_PEM` | Download the database certificate from Altare and provide its PEM text. Literal backslash-n line breaks are also accepted. TLS certificate and hostname verification stay enabled. |
 | `FIREBASE_API_KEY` | Server-side project key for Identity Toolkit |
 | `ENABLE_GOOGLE` | Defaults to false. Set to true only after the Google steps below. |
@@ -175,6 +175,8 @@ npm run desktop
 Replace the example origin. Rebuild if it changes. Unconfigured builds keep local features available and show a configuration message on login. Only debug builds accept HTTP on 127.0.0.1. Linux requires a running Secret Service and an unlocked keyring. macOS uses Keychain and Windows uses Credential Manager.
 
 ### Session behavior and checks
+
+At startup, `auth_ready` means the database initialized and the server is listening. An `auth_start_failed` line includes a fixed diagnostic label. For `database_ca_missing`, `database_ca_invalid` or `database_ca_untrusted`, use the current certificate from the linked database in PG_CA_PEM. For `database_credentials`, check the app link. Never publish environment dumps or raw logs.
 
 - A five-minute browser request binds a random state and PKCE S256 challenge to a temporary loopback listener. A single-use code expires after 60 seconds. Desktop access tokens stay in Rust memory for up to 15 minutes. Refresh credentials rotate, with replay revoking that session. Sessions expire after 30 days. The database holds account IDs, verified email addresses, timestamps, challenges and token digests. Passwords pass through the server to Firebase without being stored by Sidenote.
 - Click the sidebar account to sign out here or on all devices. Offline local logout cannot revoke a remote session. All-device logout requires connectivity. Firebase password resets or provider account changes do not directly revoke independent Sidenote sessions. Revoke those separately using **Sign out on all devices**. If disabling an account administratively, also revoke its Sidenote sessions.
