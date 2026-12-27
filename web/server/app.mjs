@@ -15,7 +15,7 @@ export function createApp({ origin, identity, store, proxies = 0 }) {
   const options = { path: '/', secure, sameSite: 'lax', httpOnly: true }
   app.disable('x-powered-by')
   app.set('trust proxy', proxies)
-  app.use(['/auth', '/login'], (req, res, next) => {
+  app.use(['/auth', '/login', '/signup'], (req, res, next) => {
     res.set({
       'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer',
       'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY',
@@ -48,6 +48,12 @@ export function createApp({ origin, identity, store, proxies = 0 }) {
     return 'http://127.0.0.1:' + data.port + '/callback?code=' + code + '&state=' + data.state
   }
 
+  // A reload or a switch between login and signup can reuse the signed request.
+  // Never return the callback, state or PKCE values to the web page.
+  app.get('/auth/request', (req, res) => {
+    const data = req.signedCookies[name]
+    res.json({ active: Boolean(data && data.until > Date.now()) })
+  })
   app.post('/auth/start', (req, res) => {
     const { challenge, state, port } = req.body
     if (!valid(challenge) || !valid(state) || !Number.isInteger(port) || port < 1024 || port > 65535)

@@ -53,10 +53,17 @@ try {
     })
     connected = false
     await page.goto(origin + '/login#port=' + loopback.address().port + '&state=' + state + '&challenge=' + hash(verifier))
-    const button = page.getByRole('button', { name: 'Continue with ' + name, exact: true })
+    await page.getByRole('heading', { name: 'Log in to Sidenote' }).waitFor()
+    await page.getByRole('button', { name: 'Switch to light theme' }).click()
+    await page.getByRole('link', { name: 'Sign up' }).click()
+    await page.getByRole('heading', { name: 'Create your Sidenote account' }).waitFor()
+    await page.getByRole('button', { name: 'Switch to dark theme' }).click()
+    if (name === 'Google') await page.getByRole('link', { name: 'Log in' }).click()
+    const label = name === 'Google' ? 'Continue with Google' : 'Sign up with GitHub'
+    const button = page.getByRole('button', { name: label, exact: true })
     await button.waitFor()
     stage = name + '_choices'
-    if (await page.locator('input, form').count() || await page.getByRole('button').count() !== 2)
+    if (await page.locator('input, form').count() || await page.locator('fieldset button').count() !== 2)
       throw new Error()
     await button.click()
     stage = name + '_callback'

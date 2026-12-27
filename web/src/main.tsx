@@ -6,7 +6,7 @@ import './styles.css'
 
 async function render() {
   const root = createRoot(document.getElementById('root')!)
-  if (location.pathname === '/login') {
+  if (['/login', '/signup'].includes(location.pathname)) {
     const { Login, prepareLogin } = await import('./Login')
     await prepareLogin()
     root.render(<StrictMode><Login /></StrictMode>)

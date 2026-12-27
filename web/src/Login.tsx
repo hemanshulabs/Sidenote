@@ -1,8 +1,11 @@
 import { useState } from 'react'
-import { Check, Laptop, LoaderCircle } from 'lucide-react'
+import { ArrowRight, Check, ChevronRight, CircleAlert, Laptop, LoaderCircle, Moon, ShieldCheck, Sun } from 'lucide-react'
+import { GitHubIcon, GoogleIcon } from './components/ProviderIcons'
+import '@fontsource-variable/inter'
+import './login.css'
 
 type Provider = 'google' | 'github'
-type Stage = 'starting' | 'ready' | 'complete' | 'expired' | 'failed'
+type Stage = 'ready' | 'complete' | 'desktop' | 'failed'
 
 async function post(path: string, body: object) {
   const response = await fetch('/auth/' + path, {
@@ -13,36 +16,53 @@ async function post(path: string, body: object) {
   return response.status === 204 ? {} : await response.json()
 }
 
-async function begin(): Promise<Stage> {
+const signup = location.pathname === '/signup'
+let initial: Stage = 'desktop'
+let initialLight = false
+
+// Consume the incoming desktop request once, even in React StrictMode.
+export async function prepareLogin() {
   const query = new URLSearchParams(location.search)
   const params = new URLSearchParams(location.hash.slice(1))
-  history.replaceState(null, '', '/login')
-  if (query.has('complete')) return 'complete'
-  if (query.has('failed')) return 'failed'
-  if (!params.has('challenge')) return 'expired'
+  initialLight = (params.get('theme') ?? query.get('theme')) === 'light'
+  const complete = query.has('complete')
+  const failed = query.has('failed')
+  history.replaceState(null, '', location.pathname + (initialLight ? '?theme=light' : ''))
   try {
-    await post('start', { port: Number(params.get('port')), state: params.get('state'), challenge: params.get('challenge') })
-    return 'ready'
+    if (complete || failed) {
+      initial = complete ? 'complete' : 'failed'
+    } else if (params.has('challenge')) {
+      await post('start', { port: Number(params.get('port')), state: params.get('state'), challenge: params.get('challenge') })
+      initial = 'ready'
+    } else {
+      const status = await fetch('/auth/request', { cache: 'no-store', redirect: 'error' })
+      if (status.ok && status.headers.get('content-type')?.includes('application/json') &&
+          (await status.json()).active === true) initial = 'ready'
+    }
   } catch {
-    return 'failed'
+    initial = 'failed'
   }
-}
-
-// Run once even under React StrictMode. Do not retain the request in browser storage.
-let initial: Stage = 'starting'
-export async function prepareLogin() {
-  initial = await begin()
-  document.title = 'Sign in to Sidenote'
+  document.title = (complete ? 'Signed in' : failed ? 'Sign-in failed' : signup ? 'Sign up' : 'Log in') + ' · Sidenote'
   document.getElementById('boot-loader')?.remove()
 }
 
-const button = 'surface-btn flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-border-strong bg-muted-bg text-sm font-medium hover:brightness-125 disabled:opacity-60'
 export function Login() {
+  const [light, setLight] = useState(initialLight)
   const [busy, setBusy] = useState<Provider | null>(null)
   const [notice, setNotice] = useState('')
+  const complete = initial === 'complete'
+  const failed = initial === 'failed'
+  const desktop = initial === 'desktop'
+  const title = complete ? 'You’re signed in' : failed ? 'Couldn’t finish signing in'
+    : signup ? 'Create your Sidenote account' : 'Log in to Sidenote'
+  const description = complete ? 'Return to Sidenote on this computer. You can close this tab.'
+    : failed ? 'Cancel the pending request in Sidenote and choose Log in to try again.'
+    : signup ? 'Choose a provider to create your account and connect the desktop app.'
+    : 'Choose the provider you used to create your account.'
+  const step = complete ? 3 : busy ? 1 : 0
 
   async function submit(provider: Provider) {
-    if (busy) return
+    if (busy || initial !== 'ready') return
     setBusy(provider)
     setNotice('')
     try {
@@ -57,32 +77,56 @@ export function Login() {
     }
   }
 
-  return <main className="grid min-h-dvh place-items-center bg-workspace px-5 py-10 text-foreground">
-    <section className="w-full max-w-[410px] rounded-2xl border border-border-strong bg-elevated p-7 sm:p-9">
-      <div className="mb-8 flex items-center gap-2 font-semibold">
-        <img src="/sidenote.svg" width="26" height="26" alt="" /> Sidenote
-        <span className="ml-auto flex items-center gap-1.5 text-xs font-normal text-muted"><Laptop size={15}/> Desktop</span>
+  return <main className="account-page" data-theme={light ? 'light' : 'dark'}>
+    <section className="account-window" aria-labelledby="account-title">
+      <header>
+        <img src="/sidenote.svg" width="24" height="24" alt="" />
+        <span>Sidenote</span><span className="account-divider" />
+        <span className="account-muted">Desktop</span>
+        <button type="button" className="account-theme" onClick={() => setLight(!light)}
+          aria-label={light ? 'Switch to dark theme' : 'Switch to light theme'}>
+          {light ? <Moon size={15}/> : <Sun size={15}/>}
+        </button>
+      </header>
+
+      <ol aria-label="Connection progress" className="account-steps">
+        {['Account', 'Authorize', 'Desktop'].map((label, index) =>
+          <li key={label} data-done={index < step} aria-current={index === step ? 'step' : undefined}>
+            <span>{index < step ? <Check size={12} strokeWidth={2.5}/> : index + 1}</span>{label}
+          </li>)}
+      </ol>
+
+      <div className="account-content">
+        <h1 id="account-title">{title}</h1>
+        <p className="account-muted">{description}</p>
+        {complete || failed ? <div className="account-panel account-result" role="status">
+          {complete ? <Check size={17}/> : <CircleAlert size={17}/>}
+          {complete ? 'Desktop connected' : 'Desktop connection incomplete'}
+        </div> : <>
+          <fieldset className="account-panel" disabled={busy !== null || desktop} aria-label="Sign-in providers">
+            {(['google', 'github'] as const).map(provider => {
+              const name = provider === 'google' ? 'Google' : 'GitHub'
+              return <button type="button" key={provider} onClick={() => void submit(provider)}>
+                <span className="provider-mark">{provider === 'google' ? <GoogleIcon/> : <GitHubIcon size={21}/>}</span>
+                {signup ? 'Sign up with ' : 'Continue with '}{name}
+                {busy === provider ? <LoaderCircle size={15} className="motion-safe:animate-spin"/> : <ChevronRight size={15}/>}
+              </button>
+            })}
+          </fieldset>
+          <div className="account-hint" role="status">
+            {notice ? <CircleAlert size={15}/> : desktop ? <Laptop size={15}/> : <ShieldCheck size={15}/>}
+            <span>{notice || (desktop ? 'Open Sidenote on this computer and select Log in to enable these options.'
+              : 'Only continue if you started this request in Sidenote on this computer.')}</span>
+          </div>
+        </>}
       </div>
-      {initial !== 'ready' ? <>
-        {initial === 'complete' && <Check className="mb-3 text-green-400" />}
-        <h1 className="text-2xl font-semibold">{initial === 'complete' ? 'You’re signed in' : initial === 'failed' ? 'Couldn’t finish sign-in' : 'Start in Sidenote'}</h1>
-        <p className="mt-3 text-sm leading-6 text-muted">{initial === 'complete' ? 'Return to the desktop app. You can close this tab.' : 'Open the desktop app, cancel any pending request and choose Log in to start a new session.'}</p>
-      </> : <>
-        <h1 className="text-2xl font-semibold tracking-tight">Sign in to Sidenote</h1>
-        <p className="mt-2 mb-6 text-sm leading-6 text-muted">Your first sign-in creates your Sidenote account. Use the same provider each time you return.</p>
-        <fieldset disabled={busy !== null} className="grid gap-3">
-          <button type="button" className={button + ' !bg-white !text-black'} onClick={() => void submit('google')}>
-            {busy === 'google' && <LoaderCircle size={18} className="animate-spin"/>}
-            Continue with Google
-          </button>
-          <button type="button" className={button} onClick={() => void submit('github')}>
-            {busy === 'github' && <LoaderCircle size={18} className="animate-spin"/>}
-            Continue with GitHub
-          </button>
-        </fieldset>
-        <p className="mt-6 text-xs leading-5 text-muted">Only continue if you opened this page from Sidenote on this computer.</p>
-        {notice && <p role="status" className="mt-5 text-sm leading-6">{notice}</p>}
-      </>}
+
+      {!complete && !failed && <footer>
+        <span className="account-muted">{signup ? 'Already have an account?' : 'New to Sidenote?'}</span>
+        <a href={(signup ? '/login' : '/signup') + (light ? '?theme=light' : '')}>
+          {signup ? 'Log in' : 'Sign up'}<ArrowRight size={13}/>
+        </a>
+      </footer>}
     </section>
   </main>
 }

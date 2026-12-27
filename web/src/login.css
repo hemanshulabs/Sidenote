@@ -1,0 +1,183 @@
+/* Scoped copy of the desktop palette so Altare can build web/ independently. */
+.account-page {
+  --bg-workspace: #222222;
+  --bg-card: #2a2a2a;
+  --bg-secondary-hover: #424242;
+  --bg-hover: rgb(255 255 255 / 5%);
+  --bg-btn-primary: #f2f2f2;
+  --bg-btn-primary-hover: #ffffff;
+  --fg-btn-primary: #141414;
+  --accent-toggle: #427fd8;
+  --ready: #6abf8c;
+  --fg-primary: #f0f0f0;
+  --fg-muted: #9a9a9a;
+  --border-subtle: #323232;
+  --border-strong: #373737;
+  --border-btn-primary: rgb(0 0 0 / 28%);
+  --border-btn-primary-hover: rgb(0 0 0 / 38%);
+  --shadow-btn-primary:
+    inset 0 1px 0 rgb(255 255 255 / 95%),
+    inset 0 -1px 0 rgb(0 0 0 / 12%),
+    0 1px 2px rgb(0 0 0 / 32%);
+  --shadow-btn-primary-active:
+    inset 0 1px 1.5px rgb(0 0 0 / 14%);
+  --border-popover: #444444;
+  --shadow-modal: 0 0 0 1px rgb(0 0 0 / 45%), 0 8px 24px rgb(0 0 0 / 32%);
+  color-scheme: dark;
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  padding: 20px;
+  background: var(--bg-workspace);
+  color: var(--fg-primary);
+  font: 400 12px/18px "Inter Variable", sans-serif;
+}
+
+.account-page[data-theme="light"] {
+  --bg-workspace: #ffffff;
+  --bg-card: #f5f5f5;
+  --bg-secondary-hover: #dcdcdc;
+  --bg-hover: rgb(0 0 0 / 4.5%);
+  --bg-btn-primary: #171717;
+  --bg-btn-primary-hover: #2c2c2c;
+  --fg-btn-primary: #ffffff;
+  --accent-toggle: #3670c4;
+  --ready: #227848;
+  --fg-primary: #171717;
+  --fg-muted: #686868;
+  --border-subtle: #e2e2e2;
+  --border-strong: #dcdcdc;
+  --border-btn-primary: rgb(0 0 0 / 25%);
+  --border-btn-primary-hover: rgb(0 0 0 / 40%);
+  --shadow-btn-primary:
+    inset 0 1px 0 rgb(255 255 255 / 16%),
+    0 1px 2px rgb(0 0 0 / 16%);
+  --shadow-btn-primary-active:
+    inset 0 1px 1.5px rgb(0 0 0 / 28%);
+  --border-popover: #d6d6d6;
+  --shadow-modal: 0 0 0 1px rgb(0 0 0 / 6%), 0 10px 28px rgb(0 0 0 / 14%);
+  color-scheme: light;
+}
+
+.account-window {
+  width: min(100%, 520px);
+  overflow: hidden;
+  background: var(--bg-card);
+  border: 1px solid var(--border-popover);
+  border-radius: 12px;
+  box-shadow: var(--shadow-modal);
+}
+
+.account-page :focus-visible { outline: 2px solid var(--accent-toggle); outline-offset: -3px; }
+.account-page :is(a,button) { transition: background-color 120ms ease, color 120ms ease; }
+.account-muted { color: var(--fg-muted); font-weight: 400; }
+.account-window header, .account-window footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 20px;
+}
+.account-window header { height: 48px; padding-right: 12px; font-weight: 500; letter-spacing: -.025em; }
+.account-divider { width: 1px; height: 12px; background: var(--border-popover); }
+.account-theme {
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  color: var(--fg-muted);
+}
+.account-theme:hover { background: var(--bg-hover); color: var(--fg-primary); }
+
+.account-steps { display: flex; padding: 12px 24px 8px; }
+.account-steps li { display: flex; align-items: center; font-weight: 500; gap: 8px; }
+.account-steps li:not(:last-child) { flex: 1; }
+.account-steps li:not(:last-child)::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  margin: 0 12px;
+  background: var(--border-popover);
+}
+.account-steps li span {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid var(--border-popover);
+  font-size: 11px;
+}
+.account-steps [data-done="false"]:not([aria-current]) { color: var(--fg-muted); }
+.account-steps [aria-current] span { color: white; background: var(--accent-toggle); border-color: transparent; }
+.account-steps [data-done="true"] span {
+  color: var(--accent-toggle);
+  background: color-mix(in srgb, var(--accent-toggle) 15%, transparent);
+  border-color: transparent;
+}
+.account-steps li[data-done="true"]:not(:last-child)::after { background: var(--accent-toggle); }
+
+.account-content { padding: 24px; }
+.account-content h1 { font-size: 18px; line-height: 24px; font-weight: 500; letter-spacing: -.02em; margin: 0 0 4px; }
+.account-panel {
+  margin-top: 20px;
+  min-width: 0;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-workspace);
+  overflow: hidden;
+}
+.account-panel button, .account-result {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 14px;
+  font-weight: 500;
+}
+.account-panel button + button { border-top: 1px solid var(--border-subtle); }
+.account-panel button:hover:enabled { background: var(--bg-hover); }
+.account-panel button:active:enabled { background: var(--bg-secondary-hover); }
+.account-panel button:disabled { cursor: default; color: var(--fg-muted); }
+.account-panel button > svg { margin-left: auto; color: var(--fg-muted); }
+.provider-mark { display: grid; width: 20px; place-items: center; }
+.account-result svg { color: var(--ready); }
+.account-hint {
+  margin-top: 16px;
+  display: flex;
+  gap: 8px;
+  color: var(--fg-muted);
+  font-size: 11.5px;
+  line-height: 18px;
+}
+.account-hint svg { flex-shrink: 0; margin-top: 1px; }
+.account-window footer { border-top: 1px solid var(--border-strong); padding-block: 12px; justify-content: space-between; }
+.account-window footer a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  font-weight: 500;
+  border-radius: 6px;
+  color: var(--fg-btn-primary);
+  background: var(--bg-btn-primary);
+  border: 1px solid var(--border-btn-primary);
+  box-shadow: var(--shadow-btn-primary);
+}
+.account-window footer a:hover { background: var(--bg-btn-primary-hover); border-color: var(--border-btn-primary-hover); }
+.account-window footer a:active { box-shadow: var(--shadow-btn-primary-active); transform: scale(.982); }
+
+@media (max-width: 480px) {
+  .account-page { padding: 10px; }
+  .account-content { padding: 20px 16px; }
+  .account-steps { padding-inline: 16px; }
+  .account-steps li { gap: 4px; font-size: 11px; }
+  .account-steps li:not(:last-child)::after { margin: 0 4px; }
+  .account-window header, .account-window footer { padding-inline: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .account-page :is(a,button) { transition: none; }
+}

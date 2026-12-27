@@ -41,6 +41,16 @@ function cookie(response) {
 const me = access => fetch(base + 'me', { headers: { authorization: 'Bearer ' + access } })
 const flow = { state: random(), port: 50123, challenge: hash(random()) }
 
+test('login and signup share only an active request flag', async () => {
+  const check = cookie => fetch(base + 'request', { headers: { cookie } })
+  const sid = cookie(await post('start', flow))
+  const response = await check(sid)
+  assert.equal(response.headers.get('cache-control'), 'no-store')
+  assert.deepEqual(await response.json(), { active: true })
+  assert.deepEqual(await (await check(sid + 'invalid')).json(), { active: false })
+  assert.deepEqual(await (await check('')).json(), { active: false })
+})
+
 test('cross-origin and arbitrary callback requests fail closed', async () => {
   assert.equal((await post('start', flow, '', 'https://other.invalid')).status, 403)
   assert.equal((await post('start', { ...flow, port: '443/other' })).status, 400)

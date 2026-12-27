@@ -167,8 +167,10 @@ async fn receive(listener: TcpListener, port: u16, state: &str) -> Result<(TcpSt
 pub async fn auth_login(
     window: tauri::WebviewWindow,
     auth: tauri::State<'_, Auth>,
+    light: Option<bool>,
 ) -> Result<String> {
     let base = origin()?;
+    let theme = if light == Some(true) { "light" } else { "dark" };
     let mut slot = auth.session.try_lock().map_err(|_| "auth_busy")?;
     if slot.is_some() || saved()?.is_some() {
         return Err("auth_busy");
@@ -184,7 +186,7 @@ pub async fn auth_login(
     *auth.cancel.lock().await = Some(send);
     let waiting = async {
         open::that_detached(format!(
-            "{base}/login#port={port}&state={state}&challenge={challenge}"
+            "{base}/login#port={port}&state={state}&challenge={challenge}&theme={theme}"
         ))
         .map_err(|_| "browser_failed")?;
         timeout(Duration::from_secs(300), receive(listener, port, &state))
@@ -203,7 +205,7 @@ pub async fn auth_login(
     }
     .await;
     let status = if result.is_ok() { "complete" } else { "failed" };
-    let redirect = format!("HTTP/1.1 303 See Other\r\nLocation: {base}/login?{status}\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+    let redirect = format!("HTTP/1.1 303 See Other\r\nLocation: {base}/login?{status}#theme={theme}\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
     let _ = stream.write_all(redirect.as_bytes()).await;
     if result.is_ok() {
         let _ = window.unminimize();

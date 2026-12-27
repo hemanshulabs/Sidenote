@@ -29,7 +29,9 @@ export async function accountAction(action: 'restore' | 'login' | 'logout', all 
   }
   useAccount.setState({ pending: action, message: '' })
   try {
-    const email = await invoke<string | null>('auth_' + action, action === 'logout' ? { all } : {})
+    const args = action === 'logout' ? { all }
+      : action === 'login' ? { light: document.documentElement.dataset.theme === 'light' } : {}
+    const email = await invoke<string | null>('auth_' + action, args)
     useAccount.setState({ ...empty, email: email || null })
   } catch (error) {
     const code = String(error)
