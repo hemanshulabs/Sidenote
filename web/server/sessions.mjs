@@ -3,6 +3,10 @@ import { randomBytes, randomUUID, createHash } from 'node:crypto'
 export const random = () => randomBytes(32).toString('base64url')
 export const hash = value => createHash('sha256').update(value).digest('base64url')
 
+// Do not accept pre-migration credentials issued through password login.
+// PKCE challenges still use the unmodified SHA-256 function.
+const digestFor = token => hash('firebase-social-v1:' + token)
+
 export function sessions(pool) {
   async function transaction(work) {
     const db = await pool.connect()
@@ -25,12 +29,12 @@ export function sessions(pool) {
     const id = sessionId ?? randomUUID()
     if (sessionId) {
       await db.query(`UPDATE auth_sessions SET access_digest=$2,
-        access_until=now()+interval '15 minutes' WHERE id=$1`, [id, hash(access)])
+        access_until=now()+interval '15 minutes' WHERE id=$1`, [id, digestFor(access)])
     } else {
       await db.query(`INSERT INTO auth_sessions(id,user_id,access_digest,access_until)
-        VALUES ($1,$2,$3,now()+interval '15 minutes')`, [id, user.id, hash(access)])
+        VALUES ($1,$2,$3,now()+interval '15 minutes')`, [id, user.id, digestFor(access)])
     }
-    await db.query('INSERT INTO auth_refresh(digest,session_id) VALUES($1,$2)', [hash(refresh), id])
+    await db.query('INSERT INTO auth_refresh(digest,session_id) VALUES($1,$2)', [digestFor(refresh), id])
     return { access, refresh, email: user.email }
   }
 
@@ -42,7 +46,7 @@ export function sessions(pool) {
           [randomUUID(), uid, email])
         const code = random()
         await db.query('INSERT INTO auth_codes(digest,challenge,user_id) VALUES($1,$2,$3)',
-          [hash(code), challenge, rows[0].id])
+          [digestFor(code), challenge, rows[0].id])
         return code
       })
     },
@@ -51,14 +55,14 @@ export function sessions(pool) {
       return transaction(async db => {
         const { rows } = await db.query(`DELETE FROM auth_codes c USING auth_users u
           WHERE c.user_id=u.id AND c.digest=$1 AND c.challenge=$2 AND c.expires>now()
-          RETURNING u.id,u.email`, [hash(code), hash(verifier)])
+          RETURNING u.id,u.email`, [digestFor(code), hash(verifier)])
         return rows.length ? issue(db, rows[0]) : null
       })
     },
 
     refresh(token) {
       return transaction(async db => {
-        const digest = hash(token)
+        const digest = digestFor(token)
         const { rows } = await db.query(`SELECT s.id,u.email,r.spent FROM auth_refresh r
           JOIN auth_sessions s ON s.id=r.session_id JOIN auth_users u ON u.id=s.user_id
           WHERE r.digest=$1 AND s.expires>now() FOR UPDATE OF s,r`, [digest])
@@ -77,7 +81,7 @@ export function sessions(pool) {
     async profile(access) {
       const { rows } = await pool.query(`SELECT u.email FROM auth_sessions s
         JOIN auth_users u ON u.id=s.user_id WHERE s.access_digest=$1
-        AND s.access_until>now() AND s.expires>now()`, [hash(access)])
+        AND s.access_until>now() AND s.expires>now()`, [digestFor(access)])
       return rows[0]
     },
 
@@ -85,7 +89,7 @@ export function sessions(pool) {
       const field = all ? 'user_id' : 'id'
       await pool.query(`DELETE FROM auth_sessions WHERE ${field} IN
         (SELECT s.${field} FROM auth_sessions s JOIN auth_refresh r ON r.session_id=s.id
-        WHERE r.digest=$1 AND NOT r.spent AND s.expires>now())`, [hash(refresh)])
+        WHERE r.digest=$1 AND NOT r.spent AND s.expires>now())`, [digestFor(refresh)])
     },
 
     async clean() {

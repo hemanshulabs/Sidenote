@@ -1,10 +1,19 @@
 // The browser never receives Firebase credentials or provider tokens.
 export class Denied extends Error {}
-export class VerifyEmail extends Error {}
+const providers = new Map([
+  ['google', { id: 'google.com', origin: 'https://accounts.google.com',
+    options: { authFlowType: 'CODE_FLOW', customParameter: { prompt: 'select_account' } } }],
+  ['github', { id: 'github.com', origin: 'https://github.com',
+    options: { oauthScope: 'user:email' } }],
+])
 
 export function firebase(apiKey, origin) {
   if (!apiKey) throw new Error('firebase_configuration_missing')
-  const callback = origin + '/auth/google/callback'
+  function settings(provider) {
+    const config = providers.get(provider)
+    if (!config) throw new Denied()
+    return { ...config, callback: origin + '/auth/' + provider + '/callback' }
+  }
 
   async function call(method, body) {
     const response = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:' + method, {
@@ -17,47 +26,36 @@ export function firebase(apiKey, origin) {
     return response.json()
   }
 
-  async function identify(result) {
-    if (!result.idToken || result.needConfirmation) throw new Denied()
-    const { users } = await call('lookup', { idToken: result.idToken })
-    const account = users?.[0]
-    if (!account?.localId || !account.email || account.disabled) throw new Denied()
-    if (!account.emailVerified) {
-      await call('sendOobCode', { requestType: 'VERIFY_EMAIL', idToken: result.idToken })
-      throw new VerifyEmail()
-    }
-    return { uid: account.localId, email: account.email }
-  }
-
   return {
-    async googleStart() {
+    async start(provider) {
+      const { id, origin: expected, callback, options } = settings(provider)
       const result = await call('createAuthUri', {
-        providerId: 'google.com', continueUri: callback, authFlowType: 'CODE_FLOW',
-        customParameter: { prompt: 'select_account' },
+        providerId: id, continueUri: callback, ...options,
       })
       const url = new URL(result.authUri)
-      if (url.origin !== 'https://accounts.google.com' || !result.sessionId ||
-          !url.searchParams.get('state') || url.searchParams.get('redirect_uri') !== callback)
+      const state = url.searchParams.get('state')
+      if (url.origin !== expected || url.username || url.password || !state ||
+          !result.sessionId || url.searchParams.get('redirect_uri') !== callback)
         throw new Denied()
-      return { url: url.href, session: result.sessionId, state: url.searchParams.get('state') }
+      return { url: url.href, session: result.sessionId, state }
     },
-    async googleFinish(sessionId, query) {
-      return identify(await call('signInWithIdp', {
+
+    async finish(provider, sessionId, query) {
+      const { id, callback } = settings(provider)
+      const result = await call('signInWithIdp', {
         sessionId, requestUri: callback + query, returnSecureToken: true,
-      }))
-    },
-    async email(mode, email, password) {
-      if (mode === 'reset') {
-        try {
-          await call('sendOobCode', { requestType: 'PASSWORD_RESET', email })
-        } catch (e) {
-          if (!(e instanceof Denied)) throw e
-        }
-        return null
-      }
-      const result = await call(mode === 'signup' ? 'signUp' : 'signInWithPassword',
-        { email, password, returnSecureToken: true })
-      return identify(result)
+      })
+      if (!result.idToken || result.needConfirmation || result.providerId !== id)
+        throw new Denied()
+      const { users } = await call('lookup', { idToken: result.idToken })
+      const account = users?.[0]
+      if (!account?.localId || account.disabled || account.localId !== result.localId ||
+          !account.providerUserInfo?.some(info => info.providerId === id)) throw new Denied()
+      // Firebase UID is the only identity key. The desktop's legacy email field
+      // is a display label, including for GitHub profiles hiding their address.
+      const label = provider === 'github' && /^[a-zA-Z0-9-]{1,39}$/.test(result.screenName ?? '')
+        ? '@' + result.screenName : provider === 'github' ? 'GitHub account' : 'Google account'
+      return { uid: account.localId, email: account.emailVerified && account.email || label }
     },
   }
 }

@@ -3,12 +3,12 @@ import cookieParser from 'cookie-parser'
 import { rateLimit } from 'express-rate-limit'
 import { fileURLToPath } from 'node:url'
 import { random } from './sessions.mjs'
-import { Denied, VerifyEmail } from './firebase.mjs'
+import { Denied } from './firebase.mjs'
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url))
 const valid = value => typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.test(value)
 
-export function createApp({ origin, identity, store, proxies = 0, google = false }) {
+export function createApp({ origin, identity, store, proxies = 0 }) {
   const app = express()
   const secure = origin.startsWith('https://')
   const name = secure ? '__Host-sidenote' : 'sidenote-local'
@@ -27,7 +27,7 @@ export function createApp({ origin, identity, store, proxies = 0, google = false
   })
   app.use('/auth', rateLimit({ windowMs: 60000, limit: 90, legacyHeaders: false }),
     express.json({ limit: '8kb' }), cookieParser(random()))
-  app.use(['/auth/start', '/auth/email', '/auth/google/start'], (req, res, next) => {
+  app.use(['/auth/start', '/auth/google/start', '/auth/github/start'], (req, res, next) => {
     if (req.get('origin') !== origin) return res.sendStatus(403)
     next()
   }, rateLimit({ windowMs: 60000, limit: 15, legacyHeaders: false }))
@@ -53,36 +53,29 @@ export function createApp({ origin, identity, store, proxies = 0, google = false
     if (!valid(challenge) || !valid(state) || !Number.isInteger(port) || port < 1024 || port > 65535)
       return res.sendStatus(400)
     save(res, { challenge, state, port, until: Date.now() + 300000 })
-    res.json({ google })
+    res.sendStatus(204)
   })
-  app.post('/auth/google/start', async (req, res) => {
-    if (!google) return res.sendStatus(404)
-    const data = flow(req)
-    const { url, session, state } = await identity.googleStart()
-    save(res, { ...data, session, googleState: state })
-    res.json({ url })
-  })
-  app.get('/auth/google/callback', async (req, res) => {
-    try {
+  for (const provider of ['google', 'github']) {
+    app.post('/auth/' + provider + '/start', async (req, res) => {
       const data = flow(req)
-      if (!google || !data.session || !req.query.code || req.query.state !== data.googleState) throw new Denied()
-      const user = await identity.googleFinish(data.session, req.originalUrl.slice(req.originalUrl.indexOf('?')))
-      res.redirect(303, await finish(res, data, user))
-    } catch {
-      res.redirect(303, '/login?failed')
-    }
-  })
-  app.post('/auth/email', async (req, res) => {
-    const data = flow(req)
-    const { mode, email, password } = req.body
-    if (!['login', 'signup', 'reset'].includes(mode) || typeof email !== 'string' ||
-        email.length > 254 || !/^\S+@\S+\.\S+$/.test(email) ||
-        (mode !== 'reset' && (typeof password !== 'string' || password.length > 256 ||
-          password.length < (mode === 'signup' ? 12 : 1)))) return res.sendStatus(400)
-    const user = await identity.email(mode, email, password)
-    if (!user) return res.json({ status: 'reset' })
-    res.json({ url: await finish(res, data, user) })
-  })
+      const { url, session, state } = await identity.start(provider)
+      save(res, { ...data, provider, session, providerState: state })
+      res.json({ url })
+    })
+    app.get('/auth/' + provider + '/callback', async (req, res) => {
+      try {
+        const data = flow(req)
+        if (data.provider !== provider || !data.session || !data.providerState ||
+            typeof req.query.code !== 'string' || !req.query.code || req.query.error ||
+            req.query.state !== data.providerState) throw new Denied()
+        const query = req.originalUrl.slice(req.originalUrl.indexOf('?'))
+        const user = await identity.finish(provider, data.session, query)
+        res.redirect(303, await finish(res, data, user))
+      } catch {
+        res.redirect(303, '/login?failed')
+      }
+    })
+  }
 
   app.post('/auth/:action', async (req, res) => {
     const { code, verifier, refresh, all } = req.body
@@ -116,7 +109,6 @@ export function createApp({ origin, identity, store, proxies = 0, google = false
   app.use(express.static(dist))
   app.get('/{*path}', (_req, res) => res.sendFile(dist + 'index.html'))
   app.use((error, _req, res, _next) => {
-    if (error instanceof VerifyEmail) return res.json({ status: 'verify' })
     if (error instanceof Denied) return res.sendStatus(401)
     res.sendStatus(error?.type === 'entity.parse.failed' ? 400 : 503)
   })

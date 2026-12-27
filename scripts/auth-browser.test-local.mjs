@@ -4,7 +4,6 @@ import { once } from 'node:events'
 import { createServer } from 'node:http'
 import { createApp } from '../web/server/app.mjs'
 import { hash, random } from '../web/server/sessions.mjs'
-import { VerifyEmail } from '../web/server/firebase.mjs'
 
 const host = '127.0.0.1'
 const verifier = random()
@@ -12,6 +11,7 @@ const state = random()
 const code = random()
 let connected = false
 let browser
+let stage = 'launch'
 const site = createServer()
 const loopback = createServer((req, res) => {
   const url = new URL(req.url, origin)
@@ -26,10 +26,16 @@ await Promise.all([once(site,'listening'),once(loopback,'listening')])
 const origin = 'http://' + host + ':' + site.address().port
 site.on('request', createApp({
   origin,
-  identity: { async email(mode) {
-    if (mode === 'signup') throw new VerifyEmail()
-    return { uid: 'synthetic' }
-  } },
+  identity: {
+    async start(name) {
+      return { url: origin + '/auth/' + name + '/callback?code=example&state=demo',
+        session: 'synthetic', state: 'demo' }
+    },
+    async finish(name, session) {
+      if (session !== 'synthetic' || !['google', 'github'].includes(name)) throw new Error()
+      return { uid: 'synthetic' }
+    },
+  },
   store: { async authorize(user, challenge) {
     if (challenge !== hash(verifier) || user.uid !== 'synthetic') throw new Error()
     return code
@@ -37,25 +43,30 @@ site.on('request', createApp({
 }))
 try {
   browser = await chromium.launch({ channel: 'msedge' })
-  const page = await browser.newPage()
-  page.setDefaultTimeout(8000)
-  await page.route('**/*', route => {
-    const url = new URL(route.request().url())
-    return url.hostname === host ? route.continue() : route.abort()
-  })
-  await page.goto(origin + '/login#port=' + loopback.address().port + '&state=' + state + '&challenge=' + hash(verifier))
-  await page.getByRole('button', { name: 'Create account' }).click()
-  await page.getByLabel('Email', { exact: true }).fill('example@example.invalid')
-  await page.getByLabel('Password').fill(random())
-  await page.getByRole('button', { name: 'Create account' }).click()
-  await page.getByText(/Check your inbox/).waitFor()
-  await page.getByLabel('Password').fill(random())
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
-  await page.getByText(/You’re signed in/).waitFor()
-  if (!connected) throw new Error()
+  for (const name of ['Google', 'GitHub']) {
+    stage = name + '_page'
+    const page = await browser.newPage()
+    page.setDefaultTimeout(8000)
+    await page.route('**/*', route => {
+      const url = new URL(route.request().url())
+      return url.hostname === host ? route.continue() : route.abort()
+    })
+    connected = false
+    await page.goto(origin + '/login#port=' + loopback.address().port + '&state=' + state + '&challenge=' + hash(verifier))
+    const button = page.getByRole('button', { name: 'Continue with ' + name, exact: true })
+    await button.waitFor()
+    stage = name + '_choices'
+    if (await page.locator('input, form').count() || await page.getByRole('button').count() !== 2)
+      throw new Error()
+    await button.click()
+    stage = name + '_callback'
+    await page.getByText(/You’re signed in/).waitFor()
+    if (!connected) throw new Error()
+    await page.close()
+  }
   console.log('browser_handoff_passed')
 } catch {
-  console.error('browser_handoff_failed')
+  console.error('browser_handoff_failed', stage)
   process.exitCode = 1
 } finally {
   await browser?.close()

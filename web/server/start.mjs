@@ -44,7 +44,7 @@ async function start() {
   await store.clean()
   setInterval(() => store.clean().catch(() => console.error('cleanup_failed')), 3600000).unref()
   stage = 'http_config'
-  const app = createApp({ origin, identity, store, proxies, google: env.ENABLE_GOOGLE === 'true' })
+  const app = createApp({ origin, identity, store, proxies })
   app.listen(Number(env.PORT || 8080), local ? '127.0.0.1' : '0.0.0.0')
     .on('listening', () => console.log('auth_ready'))
     .on('error', () => { console.error('listen_failed'); process.exit(1) })

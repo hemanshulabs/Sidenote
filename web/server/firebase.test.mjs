@@ -1,9 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { firebase, Denied, VerifyEmail } from './firebase.mjs'
+import { firebase, Denied } from './firebase.mjs'
 
 const origin = 'https://example.invalid'
-const callback = origin + '/auth/google/callback'
 const account = { localId: 'synthetic', email: 'user@example.invalid' }
 
 function provider(t, responses) {
@@ -18,34 +17,35 @@ function provider(t, responses) {
   return { api: firebase('<TEST_ONLY>', origin), calls }
 }
 
-test('unverified accounts get a verification message and no session', async t => {
-  const { api, calls } = provider(t, {
-    signUp: { idToken: 'synthetic' }, lookup: { users: [account] }, sendOobCode: {},
+for (const name of ['google', 'github']) {
+  test(name + ' uses a provider-specific code flow and returns only a profile', async t => {
+    const authUri = new URL(name === 'google' ? 'https://accounts.google.com/o/oauth2/auth' : 'https://github.com/login/oauth/authorize')
+    authUri.searchParams.set('redirect_uri', origin + '/auth/' + name + '/callback')
+    authUri.searchParams.set('state', 'example')
+    const providerId = name + '.com'
+    const { api } = provider(t, {
+      createAuthUri: { authUri: authUri.href, sessionId: 'synthetic' },
+      signInWithIdp: { localId: account.localId, providerId, idToken: 'synthetic', screenName: 'demo' },
+      lookup: { users: [{ ...account, emailVerified: name === 'google', providerUserInfo: [{ providerId }] }] },
+    })
+    const start = await api.start(name)
+    assert.equal(start.state, 'example')
+    const user = await api.finish(name, start.session, '?state=example&code=synthetic')
+    assert.deepEqual(user, { uid: account.localId, email: name === 'google' ? account.email : '@demo' })
   })
-  await assert.rejects(api.email('signup', account.email, '<TEST_ONLY>'), VerifyEmail)
-  assert.deepEqual(calls, ['signUp', 'lookup', 'sendOobCode'])
-})
+}
 
-test('provider tokens never enter the verified profile', async t => {
-  const authUri = new URL('https://accounts.google.com/o/oauth2/auth')
-  authUri.searchParams.set('redirect_uri', callback)
-  authUri.searchParams.set('state', 'example')
-  const { api } = provider(t, {
-    createAuthUri: { authUri: authUri.href, sessionId: 'synthetic' },
-    signInWithIdp: { idToken: 'synthetic', refreshToken: 'synthetic' },
-    lookup: { users: [{ ...account, emailVerified: true }] },
-  })
-  const start = await api.googleStart()
-  assert.equal(start.state, 'example')
-  const user = await api.googleFinish(start.session, '?state=example&code=synthetic')
-  assert.deepEqual(user, { uid: account.localId, email: account.email })
-})
-
-test('never follow an unexpected provider redirect or link an ambiguous account', async t => {
+test('reject unexpected providers, redirects and ambiguous identities', async t => {
   const { api } = provider(t, {
     createAuthUri: { authUri: origin, sessionId: 'synthetic' },
     signInWithIdp: { needConfirmation: true },
   })
-  await assert.rejects(api.googleStart(), Denied)
-  await assert.rejects(api.googleFinish('synthetic', '?code=example'), Denied)
+  await assert.rejects(api.start('password'), Denied)
+  await assert.rejects(api.start('google'), Denied)
+  await assert.rejects(api.finish('google', 'synthetic', '?code=example'), Denied)
+})
+
+test('reject a Firebase response for a different provider', async t => {
+  const { api } = provider(t, { signInWithIdp: { idToken: 'synthetic', providerId: 'password' } })
+  await assert.rejects(api.finish('github', 'synthetic', '?code=example'), Denied)
 })

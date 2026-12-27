@@ -5,7 +5,7 @@ import { once } from 'node:events'
 import { PGlite } from '@electric-sql/pglite'
 import { createApp } from './app.mjs'
 import { random, hash, sessions } from './sessions.mjs'
-import { VerifyEmail, Denied } from './firebase.mjs'
+import { Denied } from './firebase.mjs'
 
 const db = new PGlite()
 const pool = { query: db.query.bind(db), connect: async () => ({ query: db.query.bind(db), release() {} }) }
@@ -14,22 +14,16 @@ const user = { uid: 'synthetic', email: 'demo@example.invalid' }
 const origin = 'https://example.invalid'
 let server, base
 const identity = {
-  async googleStart() { return { url: origin, state: 'synthetic', session: 'example' } },
-  async googleFinish(session) {
+  async start() { return { url: origin, state: 'synthetic', session: 'example' } },
+  async finish(_provider, session) {
     if (session !== 'example') throw new Denied()
-    return user
-  },
-  async email(mode, address) {
-    if (mode === 'signup') throw new VerifyEmail()
-    if (mode === 'reset') return null
-    if (address !== user.email) throw new Denied()
     return user
   },
 }
 
 before(async () => {
   await db.exec(await readFile(new URL('schema.sql', import.meta.url), 'utf8'))
-  server = createApp({ origin, identity, store, google: true }).listen(0, '127.0.0.1')
+  server = createApp({ origin, identity, store }).listen(0, '127.0.0.1')
   await once(server, 'listening')
   base = 'http://127.0.0.1:' + server.address().port + '/auth/'
 })
@@ -53,13 +47,13 @@ test('cross-origin and arbitrary callback requests fail closed', async () => {
   assert.equal((await post('google/start', {})).status, 401)
 })
 
-test('email verification, reset, PKCE, one-time exchange, rotation and replay revocation', async () => {
+test('GitHub PKCE, one-time exchange, rotation and replay revocation', async () => {
   const verifier = random()
   const sid = cookie(await post('start', { ...flow, challenge: hash(verifier) }))
-  const email = mode => post('email', { mode, email: user.email, password: random() }, sid)
-  assert.equal((await (await email('signup')).json()).status, 'verify')
-  assert.equal((await (await email('reset')).json()).status, 'reset')
-  const redirect = new URL((await (await email('login')).json()).url)
+  const current = cookie(await post('github/start', {}, sid))
+  const callback = await fetch(base + 'github/callback?code=example&state=synthetic',
+    { headers: { cookie: current }, redirect: 'manual' })
+  const redirect = new URL(callback.headers.get('location'))
   assert.equal(redirect.origin, 'http://127.0.0.1:50123')
   assert.ok(redirect.searchParams.get('state') === flow.state)
   const code = redirect.searchParams.get('code')
@@ -75,11 +69,22 @@ test('email verification, reset, PKCE, one-time exchange, rotation and replay re
   assert.equal((await post('refresh', next)).status, 401)
 })
 
+test('email and unknown methods are unavailable', async () => {
+  const sid = cookie(await post('start', flow))
+  for (const mode of ['login', 'signup', 'reset']) {
+    assert.equal((await post('email', { mode }, sid)).status, 404)
+  }
+  assert.equal((await post('other/start', {}, sid)).status, 404)
+})
+
 test('Google redirect is browser-bound and checks provider state', async () => {
   const sid = cookie(await post('start', flow))
   const current = cookie(await post('google/start', {}, sid))
   const finish = state => fetch(base + 'google/callback?code=example&state=' + state,
     { headers: { cookie: current }, redirect: 'manual' })
+  const mismatch = await fetch(base + 'github/callback?code=example&state=synthetic',
+    { headers: { cookie: current }, redirect: 'manual' })
+  assert.equal(mismatch.headers.get('location'), '/login?failed')
   assert.ok((await finish('wrong')).headers.get('location') === '/login?failed')
   assert.ok((await finish('synthetic')).headers.get('location').startsWith('http://127.0.0.1:50123/callback?'))
 })
@@ -98,4 +103,14 @@ test('expiration and single-device versus all-device logout', async () => {
   assert.ok(!await store.profile(b.access))
   assert.ok(!await store.profile(c.access))
   await store.clean()
+})
+
+test('credentials issued before provider-only sign-in cannot resume a session', async () => {
+  const verifier = random()
+  const code = await store.authorize(user, hash(verifier))
+  const session = await store.exchange(code, verifier)
+  await db.query('UPDATE auth_sessions SET access_digest=$1', [hash(session.access)])
+  await db.query('UPDATE auth_refresh SET digest=$1', [hash(session.refresh)])
+  assert.equal(await store.profile(session.access), undefined)
+  assert.equal(await store.refresh(session.refresh), null)
 })
