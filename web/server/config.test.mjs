@@ -3,7 +3,25 @@ import assert from 'node:assert/strict'
 import { rootCertificates } from 'node:tls'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { certificate, databaseOptions, failure, readOrigin } from './config.mjs'
+import { certificate, checkDatabase, databaseOptions, failure, readOrigin } from './config.mjs'
+
+test('database startup retries only transient failures and stops after three attempts', async () => {
+  let attempts = 0
+  const wait = async () => {}
+  const pool = { async query() {
+    if (++attempts < 3) throw Object.assign(new Error(), { code: 'ECONNRESET' })
+  } }
+  await checkDatabase(pool, wait)
+  assert.equal(attempts, 3)
+  for (const [code, count] of [['ECONNREFUSED', 3], ['28P01', 1], ['CERT_HAS_EXPIRED', 1]]) {
+    attempts = 0
+    await assert.rejects(checkDatabase({ async query() {
+      attempts++
+      throw Object.assign(new Error(), { code })
+    } }, wait))
+    assert.equal(attempts, count)
+  }
+})
 
 const linked = {
   PGHOST: 'db.example.invalid', PGPORT: '5432', PGDATABASE: 'synthetic',

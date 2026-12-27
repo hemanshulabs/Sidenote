@@ -4,7 +4,7 @@ import pg from 'pg'
 import { createApp } from './app.mjs'
 import { sessions } from './sessions.mjs'
 import { firebase } from './firebase.mjs'
-import { certificate, databaseOptions, failure, linked, readOrigin } from './config.mjs'
+import { certificate, checkDatabase, databaseOptions, failure, linked, readOrigin } from './config.mjs'
 
 let stage = 'server_config'
 let hasCA = false
@@ -37,7 +37,7 @@ async function start() {
   const proxies = Number(env.TRUST_PROXY_HOPS || 0)
   if (![0, 1, 2].includes(proxies)) throw new Error()
   stage = 'database_connect'
-  await pool.query('SELECT 1')
+  await checkDatabase(pool)
   stage = 'database_schema'
   await pool.query(await readFile(new URL('schema.sql', import.meta.url), 'utf8'))
   stage = 'database_cleanup'

@@ -1,4 +1,20 @@
 import { X509Certificate } from 'node:crypto'
+import { setTimeout as delay } from 'node:timers/promises'
+
+export async function checkDatabase(pool, wait = delay) {
+  const transient = new Set(['EAI_AGAIN', 'ECONNRESET', 'ECONNREFUSED', 'ETIMEDOUT',
+    'EHOSTUNREACH', 'ENETUNREACH', '57P03', '53300'])
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await pool.query('SELECT 1')
+      return
+    } catch (error) {
+      if (attempt >= 2 || (!transient.has(error.code) &&
+          error.message !== 'Connection terminated due to connection timeout')) throw error
+      await wait(1000 * (attempt + 1))
+    }
+  }
+}
 
 export function readOrigin(value, production) {
   const url = new URL(value.trim())
