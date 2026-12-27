@@ -1,5 +1,5 @@
 import { CircleHelp, GripVertical } from 'lucide-react'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { cn } from '@/lib/utils'
 import { fonts, loadAppearance, saveAppearance, type Appearance } from './appearance'
 import { OverlaySettings } from './OverlaySettings'
@@ -8,34 +8,6 @@ import { CloudKeys } from './CloudKeys'
 export function Preferences() {
   const [models, setModels] = useState(false)
   const [style, setStyle] = useState(loadAppearance)
-  const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
-  const [indicator, setIndicator] = useState<{ left: number; width: number; ready: boolean }>({
-    left: 0,
-    width: 0,
-    ready: false,
-  })
-
-  useLayoutEffect(() => {
-    const update = () => {
-      const btn = tabRefs.current[models ? 1 : 0]
-      if (!btn) return
-      setIndicator(prev => ({
-        left: btn.offsetLeft,
-        width: btn.offsetWidth,
-        ready: prev.width > 0 || prev.ready,
-      }))
-    }
-    update()
-    let active = true
-    void document.fonts?.ready.then(() => {
-      if (active) update()
-    })
-    window.addEventListener('resize', update)
-    return () => {
-      active = false
-      window.removeEventListener('resize', update)
-    }
-  }, [models])
 
   function change(patch: Partial<Appearance>) {
     const next = { ...style, ...patch }
@@ -46,34 +18,21 @@ export function Preferences() {
     <section className="mx-auto max-w-3xl space-y-6">
       <div>
         <h2 className="text-[23px] font-medium tracking-[-0.02em] text-foreground">Preferences</h2>
-        <div className="mt-4 border-b border-[var(--border-subtle)]">
-          <div className="relative inline-flex items-center gap-1">
-            <span
-              aria-hidden="true"
-              style={{
-                transform: `translateX(${indicator.left}px)`,
-                width: indicator.width || undefined,
-              }}
-              className={cn(
-                'pointer-events-none absolute bottom-0 left-0 h-[2px] bg-foreground',
-                indicator.width === 0 && 'opacity-0',
-                indicator.ready && 'motion-safe:transition-[transform,width] motion-safe:duration-180 motion-safe:ease-[var(--ease-out)] motion-reduce:transition-none',
-              )}
-            />
+        <div className="mt-4 border-b border-[var(--border-subtle)] pb-2">
+          <div className="relative inline-flex items-center gap-1.5">
             {['Overlay', 'Models'].map((label, i) => {
               const active = models === !!i
               return (
                 <button
                   key={label}
-                  ref={el => { tabRefs.current[i] = el }}
                   type="button"
                   aria-pressed={active}
                   onClick={() => setModels(!!i)}
                   className={cn(
-                    'relative mb-[6px] rounded-[6px] px-2.5 py-1 text-[12px] font-medium hover:bg-[var(--bg-tab-hover)] focus-visible:outline-[1.5px] focus-visible:outline-offset-0 motion-safe:transition-colors',
+                    'relative rounded-[7px] border px-3 py-1 text-[12px] font-medium focus-visible:outline-[1.5px] focus-visible:outline-offset-0 motion-safe:transition-colors',
                     active
-                      ? 'text-foreground'
-                      : 'text-muted-foreground hover:text-foreground',
+                      ? 'border-[var(--border-popover)] bg-[var(--bg-active-pill)] text-foreground'
+                      : 'border-transparent text-muted-foreground hover:bg-[var(--bg-tab-hover)] hover:text-foreground',
                   )}
                 >
                   {label}
@@ -85,7 +44,11 @@ export function Preferences() {
       </div>
       <div key={models ? 'models' : 'overlay'} className="meeting-results space-y-6">
         {models ? <CloudKeys /> : <>
-        <div className="preview-backdrop grid place-items-center rounded-[10px] p-5">
+        <div className="section-tray">
+          <div className="section-head">
+            <span>Preview</span>
+          </div>
+          <div className="section-body preview-backdrop grid place-items-center p-5">
           <div
             aria-label="Overlay preview"
             className="overlay-preview-card"
@@ -149,11 +112,17 @@ export function Preferences() {
             </div>
           </div>
         </div>
+        </div>
         <p className="text-[11.5px] text-muted-foreground">
           Customize here before starting a call. Editing and settings stay out of the overlay.
         </p>
-        <div className="preferences-panel">
-          <OverlaySettings value={style} update={change} />
+        <div className="section-tray">
+          <div className="section-head">
+            <span>Appearance</span>
+          </div>
+          <div className="section-body preferences-panel p-4">
+            <OverlaySettings value={style} update={change} />
+          </div>
         </div>
         </> }
       </div>

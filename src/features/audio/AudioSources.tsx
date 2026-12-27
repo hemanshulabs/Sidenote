@@ -81,11 +81,11 @@ export function AudioSources({ back, preflight }: { back: () => void; preflight:
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-[5px] border border-[var(--border-popover)] px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-muted-foreground">
               <span
                 className={cn(
-                  'size-1.5 rounded-full',
-                  phase === 'live' ? 'bg-[var(--ready)]' : phase === 'paused' || phase === 'starting' ? 'bg-amber-400' : 'bg-muted-foreground/50',
+                  'size-[6px] rounded-[2px]',
+                  phase === 'live' ? 'bg-[var(--ready)]' : phase === 'paused' || phase === 'starting' ? 'bg-amber-400' : 'bg-muted-foreground/45',
                 )}
               />
               {phaseLabel[phase]}
@@ -101,11 +101,13 @@ export function AudioSources({ back, preflight }: { back: () => void; preflight:
         {supported === null ? (
           <p className="text-[12px] text-muted-foreground">Checking audio availability…</p>
         ) : !supported ? (
-          <div className="rounded-[6px] border border-[var(--border-card)] bg-card p-4 text-[12px] text-muted-foreground">
-            <p className="text-[12.5px] font-medium text-foreground">Capture meeting audio on Windows</p>
-            <p className="mt-1 text-[11.5px] leading-5">
+          <div className="section-tray">
+            <div className="section-head">
+              <span>Capture meeting audio on Windows</span>
+            </div>
+            <div className="section-body p-3.5 text-[11.5px] leading-5 text-muted-foreground">
               Open Sidenote for Windows to capture meeting audio. You can still try the overlay here.
-            </p>
+            </div>
           </div>
         ) : idle ? (
           <div className="space-y-5">
@@ -115,34 +117,36 @@ export function AudioSources({ back, preflight }: { back: () => void; preflight:
                 <span>Open your meeting app</span>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
-                <div className="flex flex-col justify-between gap-3 rounded-[6px] border border-[var(--border-card)] bg-card p-4 transition-colors duration-150 hover:border-[var(--accent-toggle)]">
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-[12.5px] font-medium text-foreground">Google Meet (Chrome)</p>
-                      <span className="rounded-[5px] border border-[var(--border-popover)] px-1.5 py-[1px] text-[10px] font-medium text-muted-foreground">
-                        {hasMeet ? 'Detected' : 'Not open'}
-                      </span>
-                    </div>
-                    <p className="mt-1.5 text-[11.5px] leading-5 text-muted-foreground">
+                <div className="section-tray section-tray-interactive flex flex-col">
+                  <div className="section-head">
+                    <span className="text-foreground/90">Google Meet (Chrome)</span>
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium">
+                      <span aria-hidden="true" className={cn('size-[6px] rounded-[2px]', hasMeet ? 'bg-[var(--ready)]' : 'bg-muted-foreground/45')} />
+                      <span className={hasMeet ? 'text-foreground/85' : 'text-muted-foreground'}>{hasMeet ? 'Detected' : 'Not open'}</span>
+                    </span>
+                  </div>
+                  <div className="section-body flex flex-1 flex-col justify-between gap-3 p-3.5">
+                    <p className="text-[11.5px] leading-5 text-muted-foreground">
                       Join your call in the separate Chrome window. Keep other tabs in your usual browser window.
                     </p>
+                    {!hasMeet && (
+                      <Button variant="secondary" size="sm" className="self-start" disabled={locked} onClick={() => void refresh(true)}>
+                        Open Meet <ExternalLink />
+                      </Button>
+                    )}
                   </div>
-                  {!hasMeet && (
-                    <Button variant="secondary" size="sm" className="self-start" disabled={locked} onClick={() => void refresh(true)}>
-                      Open Meet <ExternalLink />
-                    </Button>
-                  )}
                 </div>
 
-                <div className="flex flex-col justify-between gap-3 rounded-[6px] border border-[var(--border-card)] bg-card p-4 transition-colors duration-150 hover:border-[var(--accent-toggle)]">
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-[12.5px] font-medium text-foreground">Zoom desktop app</p>
-                      <span className="rounded-[5px] border border-[var(--border-popover)] px-1.5 py-[1px] text-[10px] font-medium text-muted-foreground">
-                        {hasZoom ? 'Detected' : 'Not open'}
-                      </span>
-                    </div>
-                    <p className="mt-1.5 text-[11.5px] leading-5 text-muted-foreground">
+                <div className="section-tray section-tray-interactive flex flex-col">
+                  <div className="section-head">
+                    <span className="text-foreground/90">Zoom desktop app</span>
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium">
+                      <span aria-hidden="true" className={cn('size-[6px] rounded-[2px]', hasZoom ? 'bg-[var(--ready)]' : 'bg-muted-foreground/45')} />
+                      <span className={hasZoom ? 'text-foreground/85' : 'text-muted-foreground'}>{hasZoom ? 'Detected' : 'Not open'}</span>
+                    </span>
+                  </div>
+                  <div className="section-body flex-1 p-3.5">
+                    <p className="text-[11.5px] leading-5 text-muted-foreground">
                       Open Zoom on your desktop, then select Refresh.
                     </p>
                   </div>
@@ -171,8 +175,8 @@ export function AudioSources({ back, preflight }: { back: () => void; preflight:
                       <label
                         key={item.stamp + item.pid}
                         className={cn(
-                          'flex cursor-pointer items-center justify-between gap-3 rounded-[6px] border bg-card px-3.5 py-2.5 text-[12.5px] transition-colors duration-150',
-                          isSelected ? 'border-[var(--accent-toggle)] bg-[var(--accent-toggle)]/10' : 'border-[var(--border-card)] hover:border-[var(--accent-toggle)]/60',
+                          'flex cursor-pointer items-center justify-between gap-3 rounded-[8px] border px-3.5 py-2.5 text-[12.5px] transition-colors duration-150',
+                          isSelected ? 'border-[var(--accent-soft-border)] bg-[var(--accent-soft)]' : 'section-body hover:border-[var(--border-card-hover)]',
                         )}
                       >
                         <span className="flex items-center gap-3">
@@ -209,23 +213,25 @@ export function AudioSources({ back, preflight }: { back: () => void; preflight:
                   })}
                 </div>
               ) : (
-                <div className="flex flex-col items-center rounded-[6px] border border-dashed border-[var(--border-strong)] px-4 py-7 text-center">
-                  <Headphones size={18} strokeWidth={1.6} className="mb-2 text-muted-foreground" />
-                  <p className="text-[12.5px] font-medium text-foreground">No meeting apps found</p>
-                  <p className="mt-1 text-[11.5px] text-muted-foreground">
-                    {loading
-                      ? 'Scanning for Google Meet and Zoom…'
-                      : 'Select Open Meet, or open Zoom and select Refresh.'}
-                  </p>
+                <div className="section-tray">
+                  <div className="section-body flex flex-col items-center px-4 py-7 text-center">
+                    <Headphones size={18} strokeWidth={1.6} className="mb-2 text-muted-foreground" />
+                    <p className="text-[12.5px] font-medium text-foreground">No meeting apps found</p>
+                    <p className="mt-1 text-[11.5px] text-muted-foreground">
+                      {loading
+                        ? 'Scanning for Google Meet and Zoom…'
+                        : 'Select Open Meet, or open Zoom and select Refresh.'}
+                    </p>
+                  </div>
                 </div>
               )}
             </div>
 
-            <div className="space-y-3 rounded-[6px] border border-[var(--border-card)] bg-card p-4">
-              <div className="flex items-center gap-2 text-[12px] font-medium text-foreground">
-                <span className="flex size-5 items-center justify-center rounded-[5px] bg-secondary text-[10.5px] font-medium text-muted-foreground">3</span>
-                <span>Review and start</span>
+            <div className="section-tray">
+              <div className="section-head justify-start">
+                <span className="text-foreground/90">Review and start</span>
               </div>
+              <div className="section-body space-y-3 p-3.5">
 
               <div className="flex items-start gap-2 text-[11.5px] leading-5 text-muted-foreground">
                 <Info size={13} className="mt-1 shrink-0" />
@@ -256,6 +262,7 @@ export function AudioSources({ back, preflight }: { back: () => void; preflight:
                   Start capture
                 </Button>
                 <span className="text-[11.5px] text-muted-foreground">{readinessHint}</span>
+              </div>
               </div>
             </div>
           </div>

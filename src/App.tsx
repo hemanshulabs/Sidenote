@@ -201,7 +201,7 @@ export function App() {
           : 'flex h-dvh flex-col overflow-hidden bg-background text-foreground'
       }
     >
-      <header data-tauri-drag-region className="relative flex h-10 shrink-0 items-center justify-between border-b border-[var(--border-strong)] bg-background pl-2.5 pr-0 select-none">
+      <header data-tauri-drag-region className="relative flex h-10 shrink-0 items-center justify-between border-b border-[var(--border-subtle)] bg-background pl-2.5 pr-0 select-none">
         <div className="flex items-center gap-2">
           <Tooltip label={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'} shortcut="Ctrl+B" side="bottom">
             <Button

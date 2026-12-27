@@ -201,7 +201,7 @@ body:has(.overlay-stage[data-desktop="true"]) {
   font-size: 12px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  accent-color: #427fd8;
+  accent-color: #ea580c;
 }
 
 .overlay-tabs {
@@ -495,8 +495,9 @@ body:has(.overlay-stage[data-desktop="true"]) {
 }
 
 .preview-backdrop {
-  background: var(--bg-workspace);
-  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  border: 1px solid var(--border-card);
+  border-radius: 8px;
   overflow-x: auto;
 }
 

@@ -1,9 +1,9 @@
 import { AccountButton } from './AccountButton'
 import {
   CalendarDays,
-  CheckCircle2,
+  Check,
   ChevronDown,
-  Circle,
+  ChevronRight,
   Headphones,
   Layers,
   MicOff,
@@ -227,10 +227,10 @@ export function Sidebar({
           aria-label={open ? undefined : label}
           aria-current={active ? 'page' : undefined}
           className={cn(
-            'flex h-7 w-full items-center overflow-hidden rounded-[6px] text-[12px] font-medium motion-safe:transition-colors motion-safe:duration-140',
+            'flex h-8 w-full items-center overflow-hidden rounded-[7px] border text-[12px] font-medium motion-safe:transition-colors motion-safe:duration-140',
             active
-              ? 'bg-secondary text-foreground'
-              : 'text-muted-foreground hover:bg-[var(--bg-hover)] hover:text-foreground',
+              ? 'border-[var(--border-popover)] bg-[var(--bg-active-pill)] text-foreground shadow-[inset_0_1px_0_rgb(255_255_255/6%)]'
+              : 'border-transparent text-muted-foreground hover:bg-[var(--bg-hover)] hover:text-foreground',
           )}
         >
           <span className="flex w-8 shrink-0 items-center justify-center">
@@ -245,7 +245,7 @@ export function Sidebar({
           >
             <span className="truncate">{label}</span>
             {showDot && (
-              <span aria-hidden="true" className="size-[5px] shrink-0 rounded-full bg-[var(--accent-dot)]" />
+              <span aria-hidden="true" className="size-[6px] shrink-0 rounded-full bg-[var(--accent-dot)]" />
             )}
           </span>
         </button>
@@ -266,7 +266,7 @@ export function Sidebar({
       <aside
         aria-label="Primary navigation"
         className={cn(
-          'flex min-h-0 shrink-0 flex-col overflow-x-visible overflow-y-auto overscroll-contain border-r border-[var(--border-strong)] bg-background px-3 py-3 select-none',
+          'flex min-h-0 shrink-0 flex-col overflow-x-visible overflow-y-auto overscroll-contain border-r border-[var(--border-subtle)] bg-[var(--bg-sidebar)] px-3 py-3 select-none',
           'transition-[width,transform] duration-200 ease-[var(--ease-out)] motion-reduce:transition-none',
           open
             ? 'fixed inset-y-10 left-0 z-40 w-[240px] translate-x-0 min-[760px]:static min-[760px]:inset-auto min-[760px]:w-[240px] min-[760px]:translate-x-0'
@@ -274,7 +274,7 @@ export function Sidebar({
         )}
       >
         <div className="flex flex-col">
-          <div className="flex h-7 items-center justify-between px-0.5">
+          <div className="flex h-8 items-center justify-between px-1">
             <div className="flex min-w-0 items-center gap-2">
               <BrandMark />
               <span
@@ -303,10 +303,10 @@ export function Sidebar({
             <div ref={searchRef} className="relative mt-3">
               <label
                 className={cn(
-                  'flex h-7 items-center gap-2 rounded-[6px] bg-secondary px-2 text-[12px] transition-colors',
+                  'flex h-8 items-center gap-2 rounded-[7px] border bg-card px-2.5 text-[12px] transition-colors',
                   searchOpen
-                    ? 'outline outline-[1.5px] -outline-offset-[1.5px] outline-[var(--accent-toggle)]'
-                    : '',
+                    ? 'border-[var(--border-input-focus)]'
+                    : 'border-[var(--border-card)] hover:border-[var(--border-card-hover)]',
                 )}
               >
                 <Search size={13} className="shrink-0 text-muted-foreground" />
@@ -376,7 +376,7 @@ export function Sidebar({
                     <X size={11} />
                   </button>
                 ) : (
-                  <kbd className="shrink-0 font-sans text-[10.5px] font-normal text-muted-foreground/80">
+                  <kbd className="shrink-0 rounded-[4px] border border-[var(--border-strong)] bg-secondary px-1.5 py-[1px] font-sans text-[10px] font-medium leading-[14px] text-muted-foreground">
                     Ctrl+F
                   </kbd>
                 )}
@@ -394,7 +394,7 @@ export function Sidebar({
                     maxHeight: searchPos.maxHeight,
                     transformOrigin: 'top left',
                   }}
-                  className="popover-surface fixed z-50 flex flex-col overflow-hidden rounded-[10px] p-1.5"
+                  className="popover-surface fixed z-50 flex flex-col overflow-hidden rounded-[12px] p-1.5"
                 >
                   <p className="shrink-0 px-2 py-1 text-[11px] font-medium text-muted-foreground">
                     {normalizedQuery ? 'Matches' : 'Recents'}
@@ -448,23 +448,25 @@ export function Sidebar({
             </div>
           )}
 
-          <nav className="mt-3 flex flex-col gap-0.5">
+          <nav className="mt-3 flex flex-col gap-1">
             {topNav.map(renderNavButton)}
           </nav>
 
-          <div className="my-3 -mx-3 border-t border-[var(--border-strong)]" />
+          <div className="my-3 border-t border-[var(--border-subtle)]" />
 
           <div>
             {open && (
-              <div className="mb-1 flex h-6 items-center gap-2 px-2 text-[12px] font-medium text-foreground/95">
-                <Layers size={13} className="shrink-0 text-muted-foreground" />
-                <span className="truncate">Workspace</span>
-                <span className="rounded-[5px] border border-[var(--border-popover)] bg-transparent px-1.5 py-[1px] text-[10px] font-medium leading-[14px] text-muted-foreground">
+              <div className="mb-1.5 flex h-7 items-center gap-0 pr-1 text-[11px] font-medium text-muted-foreground">
+                <span className="flex w-8 shrink-0 items-center justify-center">
+                  <Layers size={13} className="text-muted-foreground" />
+                </span>
+                <span className="truncate text-[11.5px] font-medium text-foreground/90">Workspace</span>
+                <span className="ml-auto rounded-[5px] border border-[var(--border-strong)] bg-secondary px-1.5 py-[1px] text-[10px] font-medium leading-[14px] text-muted-foreground">
                   Local
                 </span>
               </div>
             )}
-            <nav className="flex flex-col gap-0.5">
+            <nav className="flex flex-col gap-1">
               {workspaceNav.map(renderNavButton)}
             </nav>
           </div>
@@ -480,47 +482,76 @@ export function Sidebar({
             )}
           >
             <div className="min-h-0 overflow-hidden">
-              <div className="rounded-[8px] border border-[var(--border-strong)] p-3">
+              <div className="section-tray">
                 <details open={doneCount < setupSteps.length} className="group">
-                  <summary className="flex cursor-pointer list-none items-center gap-1.5 text-[12px] font-medium text-foreground">
+                  <summary className="section-head cursor-pointer list-none">
                     <span>Setup checklist</span>
-                    <span className="ml-auto text-[10.5px] font-normal tabular-nums text-muted-foreground">
+                    <span className="ml-auto text-[11px] font-medium tabular-nums text-muted-foreground">
                       {doneCount}/{setupSteps.length}
                     </span>
                     <ChevronDown size={12} className="text-muted-foreground transition-transform duration-180 ease-[var(--ease-out)] motion-reduce:transition-none group-open:rotate-180" />
                   </summary>
-                  <p className="mt-1.5 text-[11px] leading-[1.45] text-muted-foreground">
-                    Check audio capture and screen sharing before your interview.
-                  </p>
-                  <ul className="mt-2 space-y-0.5">
-                    {setupSteps.map((step) => (
-                      <li key={step.label}>
-                        <button
-                          type="button"
-                          onClick={() => onSelect(step.target)}
-                          className="flex w-full items-center gap-2 rounded-[5px] px-1 py-0.5 text-left text-[11px] transition-colors hover:bg-[var(--bg-hover)]"
-                        >
-                          {step.done ? (
-                            <CheckCircle2 size={12} className="shrink-0 text-[var(--ready)]" />
-                          ) : (
-                            <Circle size={12} className="shrink-0 text-muted-foreground/60" />
+                  <div className="section-body overflow-hidden">
+                    <div className="px-3 pb-2.5 pt-3">
+                      <div
+                        role="progressbar"
+                        aria-label="Setup checklist progress"
+                        aria-valuemin={0}
+                        aria-valuemax={setupSteps.length}
+                        aria-valuenow={doneCount}
+                        className="h-[3px] w-full overflow-hidden rounded-full bg-secondary"
+                      >
+                        <div
+                          className={cn(
+                            'h-full origin-left rounded-full transition-transform duration-300 ease-[var(--ease-out)] motion-reduce:transition-none',
+                            doneCount === setupSteps.length ? 'bg-[var(--ready)]' : 'bg-[var(--accent-toggle)]',
                           )}
-                          <span className={cn(step.done ? 'text-foreground' : 'text-muted-foreground')}>
-                            {step.label}
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
+                          style={{ transform: `scaleX(${doneCount / setupSteps.length})` }}
+                        />
+                      </div>
+                      <p className="mt-2 text-[11px] leading-[1.45] text-muted-foreground">
+                        Check audio capture and screen sharing before your interview.
+                      </p>
+                    </div>
+                    <ul className="divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">
+                      {setupSteps.map((step) => (
+                        <li key={step.label}>
+                          <button
+                            type="button"
+                            onClick={() => onSelect(step.target)}
+                            className="group/item flex w-full items-center gap-2.5 px-3 py-2 text-left text-[11.5px] transition-colors hover:bg-[var(--bg-hover)]"
+                          >
+                            <span
+                              aria-hidden="true"
+                              className={cn(
+                                'grid size-3.5 shrink-0 place-items-center rounded-[4px] border transition-colors',
+                                step.done
+                                  ? 'border-[var(--ready)] bg-[var(--ready)] text-[#0a0a0a]'
+                                  : 'border-[var(--border-popover)] bg-[var(--bg-input)]',
+                              )}
+                            >
+                              {step.done && <Check size={10} strokeWidth={3} />}
+                            </span>
+                            <span className={cn('min-w-0 flex-1 truncate', step.done ? 'text-muted-foreground line-through decoration-[var(--border-popover)]' : 'font-medium text-foreground/90')}>
+                              {step.label}
+                            </span>
+                            <ChevronRight size={12} aria-hidden="true" className="shrink-0 text-muted-foreground/45 transition-colors group-hover/item:text-foreground/75" />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="border-t border-[var(--border-subtle)] p-2">
+                      <button
+                        type="button"
+                        onClick={onNewMeeting}
+                        className="surface-btn flex h-8 w-full items-center justify-center gap-1.5 rounded-[7px] text-[12px] font-medium text-foreground"
+                      >
+                        <Plus size={12} />
+                        <span>Prepare meeting</span>
+                      </button>
+                    </div>
+                  </div>
                 </details>
-                <button
-                  type="button"
-                  onClick={onNewMeeting}
-                  className="surface-btn mt-2.5 flex h-7 w-full items-center justify-center gap-1.5 rounded-[6px] text-[12px] font-medium text-foreground transition-colors hover:bg-[var(--bg-secondary-hover)]"
-                >
-                  <Plus size={12} />
-                  <span>Prepare meeting</span>
-                </button>
               </div>
             </div>
           </div>
@@ -530,14 +561,12 @@ export function Sidebar({
               <Tooltip label="Microphone off" side="right">
                 <div
                   aria-label="Microphone off"
-                  className="flex h-8 w-8 items-center justify-center rounded-[6px] text-muted-foreground/70"
+                  className="flex h-8 w-8 items-center justify-center rounded-[7px] text-muted-foreground/70"
                 >
                   <MicOff size={14} />
                 </div>
               </Tooltip>
             )}
-
-            <div className="-mx-3 border-t border-[var(--border-strong)]" />
 
             <AccountButton open={open} />
           </div>

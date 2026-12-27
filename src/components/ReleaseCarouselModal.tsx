@@ -91,7 +91,7 @@ function SlideVisual({ slide, version }: { slide: ReleaseHighlight; version: str
             <FileText size={12} className="text-muted-foreground" />
             Meeting brief
           </span>
-          <span className="rounded-[4px] border border-[var(--border-popover)] px-1.5 py-[1px] text-[10px] font-medium tabular-nums text-muted-foreground">
+          <span className="text-[10.5px] font-medium tabular-nums text-muted-foreground">
             2/3 skills
           </span>
         </div>
@@ -100,9 +100,9 @@ function SlideVisual({ slide, version }: { slide: ReleaseHighlight; version: str
             {['Python', 'SQL'].map(skill => (
               <span
                 key={skill}
-                className="inline-flex items-center gap-1.5 rounded-[5px] border border-[var(--border-popover)] bg-secondary px-2 py-[2px] text-[10.5px] font-medium text-foreground"
+                className="inline-flex items-center gap-1.5 text-[10.5px] font-medium text-foreground"
               >
-                <span className="size-[4px] rounded-full bg-[var(--ready)]" />
+                <span className="size-[5px] rounded-[2px] bg-[var(--ready)]" />
                 {skill}
               </span>
             ))}
@@ -227,7 +227,7 @@ export function ReleaseCarouselModal({
   return (
     <Dialog.Root open={open} onOpenChange={value => { if (!value) onClose() }}>
       <Dialog.Portal>
-        <Dialog.Overlay className="modal-backdrop fixed inset-0 z-50 bg-black/45" />
+        <Dialog.Overlay className="modal-backdrop fixed inset-0 z-50 bg-black/55" />
         <Dialog.Content
           onKeyDown={event => {
             if (event.key === 'ArrowRight' && !isLast) {
@@ -240,7 +240,7 @@ export function ReleaseCarouselModal({
           }}
           className="modal-surface fixed left-1/2 top-1/2 z-50 w-[min(92vw,580px)] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-[12px] focus:outline-none"
         >
-          <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-card px-5 py-3">
+          <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-3.5">
             <div className="flex items-center gap-2">
               <img src="/sidenote.svg" alt="" width={18} height={18} className="size-[18px] shrink-0" />
               <span className="text-[12.5px] font-medium text-foreground tabular-nums">
@@ -281,7 +281,7 @@ export function ReleaseCarouselModal({
             </Dialog.Description>
           </div>
 
-          <div className="flex items-center justify-between gap-4 border-t border-[var(--border-subtle)] bg-card px-5 py-3">
+          <div className="flex items-center justify-between gap-4 border-t border-[var(--border-subtle)] px-5 py-3">
             <div role="tablist" aria-label="Update slides" className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
               {RELEASE_HIGHLIGHTS.map((item, idx) => {
                 const active = idx === safeIndex

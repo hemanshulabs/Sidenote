@@ -50,7 +50,7 @@ export function MeetingDialog({ initial, close, activate, edit }: {
   return (
     <Dialog.Root open onOpenChange={open => { if (!open && !busy) close() }}>
       <Dialog.Portal>
-        <Dialog.Overlay className="modal-backdrop fixed inset-0 z-50 bg-black/40" />
+        <Dialog.Overlay className="modal-backdrop fixed inset-0 z-50 bg-black/55" />
         <Dialog.Content className="modal-surface fixed left-1/2 top-1/2 z-50 flex max-h-[92dvh] w-[min(92vw,580px)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[12px] motion-safe:transition-[max-width] motion-safe:duration-150 motion-safe:ease-out"
           style={{ maxWidth: editing ? 580 : 480 }}
           onPointerDownOutside={event => { if (editing || busy) event.preventDefault() }}>
@@ -59,25 +59,25 @@ export function MeetingDialog({ initial, close, activate, edit }: {
               onPrepared={prepared => { setMeetingId(prepared.id); setEditing(false); setError(false) }} />
           ) : (
             <>
-              <div className="min-h-0 overflow-y-auto px-5 pb-4 pt-5">
-                <header className="pr-8">
-                  <Dialog.Title className="break-words text-[18px] font-medium leading-6 tracking-[-0.02em] text-foreground">{meeting.brief.role}</Dialog.Title>
-                  <Dialog.Description className="mt-1 break-words text-[12px] text-muted-foreground">
-                    {meeting.brief.company || 'Interview session'}
-                  </Dialog.Description>
-                </header>
+              <header className="border-b border-[var(--border-subtle)] px-5 py-4 pr-12">
+                <Dialog.Title className="break-words text-[16px] font-medium leading-6 tracking-[-0.018em] text-foreground">{meeting.brief.role}</Dialog.Title>
+                <Dialog.Description className="mt-0.5 break-words text-[12px] text-muted-foreground">
+                  {meeting.brief.company || 'Interview session'}
+                </Dialog.Description>
+              </header>
 
-                <div className="my-4 overflow-hidden rounded-[8px] border border-[var(--border-strong)] bg-workspace">
+              <div className="workspace-scroll min-h-0 overflow-y-auto px-5 py-4">
+                <div className="app-card-nested overflow-hidden">
                   <button
                     type="button"
                     aria-expanded={briefOpen}
                     onClick={() => setBriefOpen(prev => !prev)}
-                    className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-[12px] font-medium text-foreground transition-colors hover:bg-[var(--bg-hover)]"
+                    className="flex w-full items-center gap-2 px-3.5 py-2.5 text-left text-[12px] font-medium text-foreground transition-colors hover:bg-[var(--bg-hover)]"
                   >
                     <FileText size={14} className="shrink-0 text-muted-foreground" />
                     <span>Meeting brief</span>
                     {totalSkills > 0 && (
-                      <span className="ml-auto rounded-[4px] border border-[var(--border-popover)] px-1.5 py-[1px] text-[10.5px] font-medium tabular-nums text-muted-foreground">
+                      <span className="ml-auto text-[11px] font-medium tabular-nums text-muted-foreground">
                         {matchedSkills}/{totalSkills} skills
                       </span>
                     )}
@@ -93,15 +93,15 @@ export function MeetingDialog({ initial, close, activate, edit }: {
                     }`}
                   >
                     <div className="min-h-0 overflow-hidden">
-                      <div className="border-t border-[var(--border-subtle)] p-3.5">
+                      <div className="border-t border-[var(--border-subtle)] bg-card p-3.5">
                         <Context meeting={meeting} />
                       </div>
                     </div>
                   </div>
                 </div>
 
-                <div role="group" aria-labelledby="model-label">
-                  <h3 id="model-label" className="mb-2.5 text-[12px] font-medium text-foreground">Choose an AI model</h3>
+                <div role="group" aria-labelledby="model-label" className="mt-4">
+                  <h3 id="model-label" className="mb-2.5 text-[12px] font-medium text-muted-foreground">Choose an AI model</h3>
                   <div className="grid grid-cols-2 gap-2.5">
                     {([
                       { id: 'local', label: 'Local AI', Icon: Laptop, detail: 'On this device' },
@@ -114,12 +114,12 @@ export function MeetingDialog({ initial, close, activate, edit }: {
                         aria-label={label}
                         aria-pressed={provider === id}
                         onClick={() => setProvider(id)}
-                        className="group flex min-w-0 flex-col items-start rounded-[8px] border border-[var(--border-strong)] bg-workspace/40 p-3 text-left transition-colors hover:bg-secondary/60 focus-visible:outline-[var(--accent-toggle)] aria-pressed:border-[var(--accent-toggle)] aria-pressed:bg-[var(--accent-toggle)]/10"
+                        className="app-card-nested group flex min-w-0 flex-col items-start p-3 text-left focus-visible:outline-[var(--accent-toggle)] aria-pressed:border-[var(--accent-soft-border)] aria-pressed:bg-[var(--accent-soft)]"
                       >
                         <span className="mb-2.5 flex w-full items-center justify-between gap-2">
                           <Icon size={16} className="text-muted-foreground group-aria-pressed:text-[var(--accent-toggle)]" />
-                          <span className="grid size-3.5 place-items-center rounded-full border border-muted-foreground/50 group-aria-pressed:border-[var(--accent-toggle)] group-aria-pressed:bg-[var(--accent-toggle)]">
-                            {provider === id && <Check size={10} strokeWidth={3} className="text-white" />}
+                          <span className="grid size-4 place-items-center rounded-[5px] border border-[var(--border-popover)] group-aria-pressed:border-[var(--accent-toggle)] group-aria-pressed:bg-[var(--accent-toggle)]">
+                            {provider === id && <Check size={11} strokeWidth={3} className="text-white" />}
                           </span>
                         </span>
                         <span className="text-[12.5px] font-medium text-foreground">{label}</span>
@@ -130,7 +130,7 @@ export function MeetingDialog({ initial, close, activate, edit }: {
                   {cloud && !blocked && (
                     <label className="mt-3 flex items-center justify-between text-[12px]">
                       Groq model
-                      <select className="rounded border border-[var(--border-strong)] bg-card p-1"
+                      <select className="rounded-[7px] border border-[var(--border-strong)] bg-[var(--bg-input)] px-2 py-1 focus:border-[var(--border-input-focus)] focus:outline-none"
                         value={cloudModel} disabled={busy}
                         onChange={e => setCloudModel(e.target.value === '120b' ? '120b' : '20b')}>
                         <option value="20b">GPT-OSS 20B</option>
@@ -155,13 +155,13 @@ export function MeetingDialog({ initial, close, activate, edit }: {
                   </p>
                 </div>
               </div>
-              <div className="shrink-0 border-t border-[var(--border-card)] px-5 py-3">
+              <div className="shrink-0 border-t border-[var(--border-subtle)] px-5 py-3">
                 {confirmDelete ? (
                   <div className="flex flex-wrap items-center justify-end gap-2">
-                    <span className="mr-auto text-sm">Permanently delete this meeting and its saved resume?</span>
-                    {deleteError && <p role="alert">We couldn’t delete this meeting. Please try again.</p>}
-                    <Button variant="ghost" disabled={busy} onClick={() => setConfirmDelete(false)}>Cancel</Button>
-                    <Button variant="secondary" disabled={busy} onClick={async () => {
+                    <span className="mr-auto text-[12px] text-foreground">Permanently delete this meeting and its saved resume?</span>
+                    {deleteError && <p role="alert" className="w-full text-[12px] text-[var(--destructive)]">We couldn’t delete this meeting. Please try again.</p>}
+                    <Button variant="secondary" className="h-8 px-3" disabled={busy} onClick={() => setConfirmDelete(false)}>Cancel</Button>
+                    <Button variant="secondary" className="h-8 px-3 text-[var(--destructive)]" disabled={busy} onClick={async () => {
                       setBusy(true)
                       try {
                         await remove(meeting.id)
@@ -174,13 +174,13 @@ export function MeetingDialog({ initial, close, activate, edit }: {
                   </div>
                 ) : (
                   <>
-                    {error && <p role="alert" className="mb-3 text-sm text-red-400">We couldn’t open the overlay. Your meeting is saved. Try again.</p>}
+                    {error && <p role="alert" className="mb-2.5 text-[12px] text-[var(--destructive)]">We couldn’t open the overlay. Your meeting is saved. Try again.</p>}
                     <div className="flex items-center gap-2">
                       <Button variant="ghost" size="icon" aria-label="Delete" disabled={busy} onClick={() => setConfirmDelete(true)}><Trash2 /></Button>
-                      <Button variant="secondary" disabled={busy} onClick={() => { setProvider(null); setEditing(true) }}><Pencil /> Edit</Button>
-                      {meeting.preparation === 'failed' && <Button variant="secondary" onClick={() => retry(meeting)}>Retry indexing</Button>}
-                      {meeting.preparation === 'processing' && <span role="status" className="inline-flex items-center gap-1 text-xs text-muted-foreground"><span className="size-3 animate-spin rounded-full border-2 border-current border-r-transparent" />Processing</span>}
-                      <Button className="ml-auto h-8 px-3" aria-describedby={cloud ? "answer-permission" : undefined} disabled={busy || blocked || meeting.preparation !== 'ready'} onClick={() => void start(meeting)}>
+                      <Button variant="secondary" className="h-8 px-3" disabled={busy} onClick={() => { setProvider(null); setEditing(true) }}><Pencil /> Edit</Button>
+                      {meeting.preparation === 'failed' && <Button variant="secondary" className="h-8 px-3" onClick={() => retry(meeting)}>Retry indexing</Button>}
+                      {meeting.preparation === 'processing' && <span role="status" className="inline-flex items-center gap-1.5 text-[11.5px] text-muted-foreground"><span className="size-2.5 animate-spin rounded-full border-[1.5px] border-current border-r-transparent" />Processing</span>}
+                      <Button className="ml-auto h-8 px-3.5" aria-describedby={cloud ? "answer-permission" : undefined} disabled={busy || blocked || meeting.preparation !== 'ready'} onClick={() => void start(meeting)}>
                         <PictureInPicture2 /> {busy ? 'Opening…' : cloud && !blocked ? 'Allow & activate' : 'Activate'}
                       </Button>
                     </div>

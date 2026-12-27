@@ -62,108 +62,107 @@ export function About() {
         </Dialog.Trigger>
       </Tooltip>
       <Dialog.Portal>
-        <Dialog.Overlay className="modal-backdrop fixed inset-0 z-50 bg-black/40" />
-        <Dialog.Content className="modal-surface fixed left-1/2 top-1/2 z-50 max-h-[90dvh] w-[min(92vw,420px)] overflow-y-auto -translate-x-1/2 -translate-y-1/2 rounded-[12px] p-5">
-          <div className="flex items-start gap-3 pr-8">
-            <img src="/sidenote.svg" alt="" width={36} height={36} className="mt-0.5 size-9 shrink-0" />
+        <Dialog.Overlay className="modal-backdrop fixed inset-0 z-50 bg-black/55" />
+        <Dialog.Content className="modal-surface fixed left-1/2 top-1/2 z-50 flex max-h-[90dvh] w-[min(92vw,420px)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[12px]">
+          <div className="flex items-start gap-3 border-b border-[var(--border-subtle)] px-5 py-4 pr-12">
+            <img src="/sidenote.svg" alt="" width={34} height={34} className="mt-0.5 size-[34px] shrink-0" />
             <div className="min-w-0 flex-1">
-              <Dialog.Title className="text-[17px] font-medium leading-6 tracking-[-0.02em] text-foreground">
+              <Dialog.Title className="text-[16px] font-medium leading-6 tracking-[-0.018em] text-foreground">
                 <span className="sr-only">About </span>Sidenote
               </Dialog.Title>
               <Dialog.Description className="mt-0.5 text-[12px] text-muted-foreground">
-                Published by hemanshulabs
+                Published by hemanshulabs · <span className="tabular-nums">{runtime}</span>
               </Dialog.Description>
-              <span className="mt-2 inline-flex rounded-[5px] border border-[var(--border-popover)] px-1.5 py-[1px] text-[10.5px] font-medium tabular-nums text-foreground/90">
-                {runtime}
-              </span>
             </div>
           </div>
 
-          <div className="mt-5 border-y border-[var(--border-subtle)] py-3.5">
-            <h3 className="text-[11px] font-medium text-muted-foreground">In this build</h3>
-            <ul className="mt-2.5 space-y-2.5">
-              {[
-                {
-                  icon: Headphones,
-                  title: 'Speech detection',
-                  detail: 'Selected app audio only, mic stays off',
-                },
-                {
-                  icon: FileText,
-                  title: 'Brief-backed answers',
-                  detail: 'Local matching and AI, optional Groq',
-                },
-                {
-                  icon: SlidersHorizontal,
-                  title: 'Overlay controls',
-                  detail: 'Custom fonts, colors, and hotkeys',
-                },
-                {
-                  icon: LockKeyhole,
-                  title: 'Local storage',
-                  detail: isTauri()
-                    ? 'Protected on this device; audio stays session-only'
-                    : 'Session-only here; clears on reload',
-                },
-              ].map(({ icon: Icon, title, detail }) => (
-                <li key={title} className="flex items-start gap-2.5">
-                  <Icon size={13} strokeWidth={1.7} aria-hidden="true" className="mt-[2px] shrink-0 text-muted-foreground" />
-                  <div className="min-w-0 leading-[17px]">
-                    <p className="text-[12px] font-medium text-foreground">{title}</p>
-                    <p className="text-[11.5px] text-muted-foreground">{detail}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <div className="workspace-scroll min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
+            <div className="app-card-nested overflow-hidden">
+              <div className="border-b border-[var(--border-subtle)] px-3.5 py-2 text-[11px] font-medium text-muted-foreground">In this build</div>
+              <ul className="divide-y divide-[var(--border-subtle)] bg-card">
+                {[
+                  {
+                    icon: Headphones,
+                    title: 'Speech detection',
+                    detail: 'Selected app audio only, mic stays off',
+                  },
+                  {
+                    icon: FileText,
+                    title: 'Brief-backed answers',
+                    detail: 'Local matching and AI, optional Groq',
+                  },
+                  {
+                    icon: SlidersHorizontal,
+                    title: 'Overlay controls',
+                    detail: 'Custom fonts, colors, and hotkeys',
+                  },
+                  {
+                    icon: LockKeyhole,
+                    title: 'Local storage',
+                    detail: isTauri()
+                      ? 'Protected on this device; audio stays session-only'
+                      : 'Session-only here; clears on reload',
+                  },
+                ].map(({ icon: Icon, title, detail }) => (
+                  <li key={title} className="flex items-start gap-2.5 px-3.5 py-2.5">
+                    <Icon size={13} strokeWidth={1.7} aria-hidden="true" className="mt-[2px] shrink-0 text-muted-foreground" />
+                    <div className="min-w-0 leading-[17px]">
+                      <p className="text-[12px] font-medium text-foreground">{title}</p>
+                      <p className="text-[11.5px] text-muted-foreground">{detail}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
 
-          {isTauri() && (
-            <div className="mt-4 space-y-2.5 border-b border-[var(--border-subtle)] pb-4 text-[12px]">
-              <p role="status" className="text-[12px] text-muted-foreground">
-                {installing ? (percent === 100 ? 'Installing and restarting...' : `Downloading update... ${percent}%`)
-                  : phase === 'checking' ? 'Checking for updates...'
-                  : phase === 'failed' ? 'Unable to check for updates. Try again later.'
-                  : phase === 'retry' ? 'Update failed. Your current version is unchanged.'
-                  : info?.available ? 'Version ' + info.latest + ' is available.'
-                  : info ? 'Your app is up to date.' : 'Updates are checked automatically.'}
-              </p>
-              {installing ? (
-                <div
-                  role="progressbar"
-                  aria-label="Download progress"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={percent}
-                  className="h-[3px] w-full overflow-hidden rounded-full bg-secondary"
-                >
+            {isTauri() && (
+              <div className="space-y-2.5 text-[12px]">
+                <p role="status" className="text-[12px] text-muted-foreground">
+                  {installing ? (percent === 100 ? 'Installing and restarting...' : `Downloading update... ${percent}%`)
+                    : phase === 'checking' ? 'Checking for updates...'
+                    : phase === 'failed' ? 'Unable to check for updates. Try again later.'
+                    : phase === 'retry' ? 'Update failed. Your current version is unchanged.'
+                    : info?.available ? 'Version ' + info.latest + ' is available.'
+                    : info ? 'Your app is up to date.' : 'Updates are checked automatically.'}
+                </p>
+                {installing ? (
                   <div
-                    className="h-full origin-left bg-[var(--accent-toggle)] transition-transform duration-200 motion-reduce:transition-none"
-                    style={{ transform: `scaleX(${Math.max(4, Math.min(100, percent)) / 100})` }}
-                  />
-                </div>
-              ) : (
-                <div className="flex flex-wrap items-center gap-2">
-                  {info?.available && (info.configured ? (
-                    <>
-                      <Button disabled={capturing || phase === 'checking'} onClick={() => void install()}>
-                        Update and restart
-                      </Button>
-                      <span className="w-full text-[11px] text-muted-foreground">
-                        {capturing ? 'Stop audio capture before updating.' : 'Sidenote will close and restart after installation.'}
-                      </span>
-                    </>
-                  ) : (
-                    <p className="w-full text-[11.5px] text-muted-foreground">In-app installation is unavailable in this build.</p>
-                  ))}
-                  <Button variant="secondary" size="sm" disabled={phase === 'checking'} onClick={() => void check()}>
-                    Check for updates
-                  </Button>
-                </div>
-              )}
-            </div>
-          )}
+                    role="progressbar"
+                    aria-label="Download progress"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={percent}
+                    className="h-[3px] w-full overflow-hidden rounded-full bg-secondary"
+                  >
+                    <div
+                      className="h-full origin-left bg-[var(--accent-toggle)] transition-transform duration-200 motion-reduce:transition-none"
+                      style={{ transform: `scaleX(${Math.max(4, Math.min(100, percent)) / 100})` }}
+                    />
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {info?.available && (info.configured ? (
+                      <>
+                        <Button disabled={capturing || phase === 'checking'} onClick={() => void install()}>
+                          Update and restart
+                        </Button>
+                        <span className="w-full text-[11px] text-muted-foreground">
+                          {capturing ? 'Stop audio capture before updating.' : 'Sidenote will close and restart after installation.'}
+                        </span>
+                      </>
+                    ) : (
+                      <p className="w-full text-[11.5px] text-muted-foreground">In-app installation is unavailable in this build.</p>
+                    ))}
+                    <Button variant="secondary" size="sm" disabled={phase === 'checking'} onClick={() => void check()}>
+                      Check for updates
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-muted-foreground">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] px-5 py-3 text-[11.5px] text-muted-foreground">
             <span>Interview assistant for permitted sessions</span>
             <a
               href="https://github.com/sponsors/hemanshulabs"
@@ -181,7 +180,7 @@ export function About() {
           </div>
 
           <Dialog.Close asChild>
-            <Button disabled={installing} className="absolute right-3 top-3" variant="ghost" size="icon" aria-label="Close">
+            <Button disabled={installing} className="absolute right-3 top-3.5" variant="ghost" size="icon" aria-label="Close">
               <X />
             </Button>
           </Dialog.Close>

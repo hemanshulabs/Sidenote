@@ -168,7 +168,7 @@ export function WhatsNewButton({
           role="dialog"
           aria-label="What's new"
           style={{ transformOrigin: 'top right' }}
-          className="popover-surface fixed right-3 top-11 z-50 w-[min(92vw,280px)] rounded-[10px] p-1.5 md:absolute md:right-0 md:top-9"
+          className="popover-surface fixed right-3 top-11 z-50 w-[min(92vw,280px)] rounded-[12px] p-1.5 md:absolute md:right-0 md:top-9"
         >
           <div className="max-h-[min(56vh,340px)] space-y-0.5 overflow-y-auto overscroll-contain">
             {tips.map((tip, index) => (
@@ -181,26 +181,23 @@ export function WhatsNewButton({
                   tip.action()
                 }}
                 className={cn(
-                  'flex w-full items-start gap-2 rounded-[6px] px-2.5 py-2 text-left transition-colors',
+                  'flex w-full items-start gap-2 rounded-[7px] px-2.5 py-2 text-left transition-colors',
                   activeTip === index
-                    ? 'bg-[var(--accent-blue)] text-white'
-                    : 'text-foreground hover:bg-secondary',
+                    ? 'bg-[var(--accent-soft)] text-foreground'
+                    : 'text-foreground hover:bg-[var(--bg-hover)]',
                 )}
               >
                 <span
                   aria-hidden="true"
                   className={cn(
-                    'mt-[5px] size-1.5 shrink-0 rounded-full',
-                    activeTip === index ? 'bg-white' : 'bg-muted-foreground/75',
+                    'mt-[5px] size-[6px] shrink-0 rounded-[2px]',
+                    activeTip === index ? 'bg-[var(--accent-toggle)]' : 'bg-muted-foreground/50',
                   )}
                 />
                 <span className="min-w-0 flex-1">
                   <span className="block text-[12.5px] font-medium leading-[16px]">{tip.title}</span>
                   <span
-                    className={cn(
-                      'mt-0.5 block text-[11px] leading-[15px]',
-                      activeTip === index ? 'text-white/85' : 'text-muted-foreground',
-                    )}
+                    className="mt-0.5 block text-[11px] leading-[15px] text-muted-foreground"
                   >
                     {tip.subtitle}
                   </span>
@@ -262,12 +259,12 @@ export function NotificationsPopover({ release, runtime, phase, refresh, review 
       {open && (
         <div role="dialog" aria-label="Notifications"
           style={{ transformOrigin: 'top right' }}
-          className="popover-surface fixed right-3 top-11 z-50 w-[min(92vw,344px)] overflow-hidden rounded-[10px] md:absolute md:right-0 md:top-9">
+          className="popover-surface fixed right-3 top-11 z-50 w-[min(92vw,344px)] overflow-hidden rounded-[12px] md:absolute md:right-0 md:top-9">
           <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-3.5 py-2.5">
             <div className="flex items-center gap-2">
               <h2 className="text-[12px] font-medium text-foreground">Notifications</h2>
               {available && (
-                <span className="rounded-[4px] border border-[var(--border-popover)] px-1.5 py-[1px] text-[10px] font-medium text-[var(--accent-dot)]">
+                <span className="text-[11px] font-medium text-[var(--accent-dot)]">
                   1 new
                 </span>
               )}
@@ -291,11 +288,12 @@ export function NotificationsPopover({ release, runtime, phase, refresh, review 
                     </time>
                   )}
                 </div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="rounded-[4px] border border-[var(--border-popover)] px-1.5 py-[1px] text-[10px] font-medium text-muted-foreground">
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                  <span className="font-medium text-foreground/85">
                     {available ? 'Update available' : 'Latest release'}
                   </span>
-                  <span className="text-[11px] text-muted-foreground">{runtime}</span>
+                  <span>·</span>
+                  <span>{runtime}</span>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 pt-2">
                   {available && <Button size="sm" onClick={() => { setOpen(false); review() }}>Review update</Button>}
@@ -332,7 +330,7 @@ export function NotificationsPopover({ release, runtime, phase, refresh, review 
               </div>
               <div className="space-y-1.5 px-3.5 py-3">
                 <div className="flex items-start gap-2 rounded-[6px] px-1.5 py-1 transition-colors hover:bg-[var(--bg-hover)]">
-                  <span aria-hidden="true" className="mt-1.5 size-[5px] shrink-0 rounded-full bg-[var(--ready)]" />
+                  <span aria-hidden="true" className="mt-1.5 size-[6px] shrink-0 rounded-[2px] bg-[var(--ready)]" />
                   <div className="min-w-0 flex-1">
                     <p className="text-[11.5px] font-medium text-foreground">Local-first workspace</p>
                     <p className="text-[11px] leading-4 text-muted-foreground">
@@ -341,7 +339,7 @@ export function NotificationsPopover({ release, runtime, phase, refresh, review 
                   </div>
                 </div>
                 <div className="flex items-start gap-2 rounded-[6px] px-1.5 py-1 transition-colors hover:bg-[var(--bg-hover)]">
-                  <span aria-hidden="true" className="mt-1.5 size-[5px] shrink-0 rounded-full bg-[var(--accent-dot)]" />
+                  <span aria-hidden="true" className="mt-1.5 size-[6px] shrink-0 rounded-[2px] bg-[var(--accent-dot)]" />
                   <div className="min-w-0 flex-1">
                     <p className="text-[11.5px] font-medium text-foreground">Desktop updates</p>
                     <p className="text-[11px] leading-4 text-muted-foreground">
