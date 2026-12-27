@@ -1,6 +1,6 @@
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { emptyBrief, prepareAgent } from './agent'
-import { buildInput, cloudPrompt } from './localAnswer'
+import { buildInput, cloudPrompt, runLocalAnswer, type CompletedAnswer } from './localAnswer'
 import { answerStyle, formatted } from './format'
 
 test('cloud sends only the question and matching non-contact evidence', () => {
@@ -71,4 +71,66 @@ test('a job requirement without personal evidence is never inserted as a candida
   const input = JSON.parse(buildInput({ brief, agent: prepareAgent(brief) }, 'How have you used Rust?'))
   expect(input.candidateFacts).toEqual([])
   expect(input.jobRequirements).toContain('Seven years')
+})
+
+test('caches a local fallback answer after cloud failure and invalidates on meeting, slots, or input changes', async () => {
+  const brief = { ...emptyBrief, role: 'Engineer', skills: 'Rust' }
+  const meeting = { brief, agent: prepareAgent(brief) }
+  const otherMeeting = { brief, agent: prepareAgent(brief) }
+  const slots = [1]
+  const otherSlots = [1, 2]
+  const question = 'Explain ownership in Rust.'
+  const input = buildInput(meeting, question)
+  const completed: { current: CompletedAnswer | null } = { current: null }
+  const results: unknown[] = []
+  const invokeFn = vi.fn(async (cmd: string) => {
+    if (cmd === 'cloud_answer') throw new Error('provider down')
+    return 'Local fallback answer.'
+  })
+  const makeChannel = () => ({ onmessage: null }) as never
+
+  const runOnce = (m = meeting, s = slots, q = question, inp = input) => {
+    let active = true
+    return runLocalAnswer({
+      id: 1,
+      meeting: m,
+      question: q,
+      input: inp,
+      slots: s,
+      completed,
+      invokeFn: invokeFn as never,
+      makeChannel,
+      isActive: () => active,
+      onCloudChange: () => {},
+      onResult: r => results.push(r),
+      onDone: () => { active = false },
+    })
+  }
+
+  // First run: cloud fails, local fallback produces answer and is cached.
+  await runOnce()
+  expect(invokeFn).toHaveBeenCalledTimes(2)
+  expect(completed.current?.result).toEqual({
+    input,
+    text: 'Local fallback answer.',
+    phase: 'ready',
+    cloud: false,
+  })
+
+  // Second run with same meeting, slots, and input: served from cache without calling invoke.
+  await runOnce()
+  expect(invokeFn).toHaveBeenCalledTimes(2)
+
+  // Changing slots misses cache.
+  await runOnce(meeting, otherSlots, question, input)
+  expect(invokeFn).toHaveBeenCalledTimes(4)
+
+  // Changing meeting misses cache.
+  await runOnce(otherMeeting, otherSlots, question, input)
+  expect(invokeFn).toHaveBeenCalledTimes(6)
+
+  // Changing input misses cache.
+  const otherQuestion = 'Explain borrowing in Rust.'
+  await runOnce(otherMeeting, otherSlots, otherQuestion, buildInput(otherMeeting, otherQuestion))
+  expect(invokeFn).toHaveBeenCalledTimes(8)
 })

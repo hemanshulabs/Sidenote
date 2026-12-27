@@ -43,11 +43,75 @@ export function cloudPrompt({ agent }: Context, question: string) {
 }
 
 type Result = { input: string; text: string; phase: 'writing' | 'ready' | 'fallback'; cloud?: boolean }
+export type CompletedAnswer = { meeting: Context; slots?: number[]; result: Result }
 let sequence = 0
+
+export async function runLocalAnswer(opts: {
+  id: number
+  meeting: Context
+  question: string
+  input: string
+  slots?: number[]
+  completed: { current: CompletedAnswer | null }
+  invokeFn?: typeof invoke
+  makeChannel?: (remote: boolean) => Channel<string>
+  isActive: () => boolean
+  onCloudChange: (cloud: boolean) => void
+  onResult: (result: Result) => void
+  onDone: () => void
+}) {
+  const {
+    id,
+    meeting,
+    question,
+    input,
+    slots,
+    completed,
+    invokeFn = invoke,
+    makeChannel = () => new Channel<string>(),
+    isActive,
+    onCloudChange,
+    onResult,
+    onDone,
+  } = opts
+  const style = answerStyle(question)
+  let cloud = !!slots?.length
+  const finish = (text: string) => {
+    const answer = formatted(text, style)
+    const result: Result = { input, text: answer, phase: answer ? 'ready' : 'fallback', cloud }
+    if (answer) completed.current = { meeting, slots, result }
+    onResult(result)
+    onDone()
+  }
+  const cached = completed.current
+  if (cached?.meeting === meeting && cached.slots === slots && cached.result.input === input) {
+    onDone()
+    onResult(cached.result)
+    return
+  }
+  if (slots?.length) {
+    try {
+      const text = await invokeFn<string>('cloud_answer', {
+        id, prompt: cloudPrompt(meeting, question), slots, consent: true, style, stream: makeChannel(true),
+      })
+      if (!isActive()) return
+      if (text.trim()) return finish(text)
+    } catch {
+      // Provider errors stay out of the UI and logs.
+    }
+    if (!isActive()) return
+    cloud = false
+    onCloudChange(false)
+    onResult({ input, text: '', phase: 'writing' })
+  }
+  const text = await invokeFn<string>('generate_answer', { id, input, style, stream: makeChannel(false) })
+  if (!isActive()) return
+  finish(text)
+}
 
 export function useLocalAnswer(meeting: Context, question: string, enabled: boolean, slots?: number[]) {
   const input = useMemo(() => enabled ? buildInput(meeting, question) : '', [enabled, meeting, question])
-  const completed = useRef<{ meeting: Context; slots?: number[]; result: Result } | null>(null)
+  const completed = useRef<CompletedAnswer | null>(null)
   const [result, setResult] = useState<Result | null>(null)
 
   if (result && result.input !== input) setResult(null)
@@ -65,39 +129,19 @@ export function useLocalAnswer(meeting: Context, question: string, enabled: bool
       }
       return stream
     }
-    function finish(text: string) {
-      const answer = formatted(text, style)
-      const result: Result = { input, text: answer, phase: answer ? 'ready' : 'fallback', cloud }
-      if (answer && (cloud || !slots?.length)) completed.current = { meeting, slots, result }
-      setResult(result)
-      active = false
-    }
-    async function run() {
-      const cached = completed.current
-      if (cached?.meeting === meeting && cached.slots === slots && cached.result.input === input) {
-        active = false
-        setResult(cached.result)
-        return
-      }
-      if (slots?.length) {
-        try {
-          const text = await invoke<string>('cloud_answer', {
-            id, prompt: cloudPrompt(meeting, question), slots, consent: true, style, stream: channel(true),
-          })
-          if (!active) return
-          if (text.trim()) return finish(text)
-        } catch {
-          // Provider errors stay out of the UI and logs.
-        }
-        if (!active) return
-        cloud = false
-        setResult({ input, text: '', phase: 'writing' })
-      }
-      const text = await invoke<string>('generate_answer', { id, input, style, stream: channel(false) })
-      if (!active) return
-      finish(text)
-    }
-    const timer = window.setTimeout(() => void run().catch(() => {
+    const timer = window.setTimeout(() => void runLocalAnswer({
+      id,
+      meeting,
+      question,
+      input,
+      slots,
+      completed,
+      makeChannel: channel,
+      isActive: () => active,
+      onCloudChange: next => { cloud = next },
+      onResult: setResult,
+      onDone: () => { active = false },
+    }).catch(() => {
       if (active) setResult({ input, text: '', phase: 'fallback' })
       active = false
     }), 0)
