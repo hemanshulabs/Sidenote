@@ -15,7 +15,10 @@ export async function loadGroqSlots(
     setSlots(Array.isArray(result) ? result : [])
     setError('')
   } catch {
-    if (isCurrent()) setError(CREDENTIAL_MANAGER_ERROR)
+    if (isCurrent()) {
+      setSlots([])
+      setError(CREDENTIAL_MANAGER_ERROR)
+    }
   }
 }
 
