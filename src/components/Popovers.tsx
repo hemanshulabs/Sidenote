@@ -1,9 +1,10 @@
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { openReleaseNotes } from '../lib/releaseNotes'
-import { Bell, Heart, RefreshCw, ArrowUpRight, PackageCheck } from 'lucide-react'
+import { ArrowUpRight, Bell, Heart, PackageCheck, RefreshCw } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from './ui/button'
 import { Tooltip } from './ui/tooltip'
+import { BrandMark } from './BrandMark'
 
 function usePopover(initial = false) {
   const [open, setOpen] = useState(initial)
@@ -36,7 +37,7 @@ export function SponsorButton() {
   return (
     <div className="relative">
       <a href={url} target="_blank" rel="noopener noreferrer"
-        className="inline-flex h-7 items-center gap-1.5 rounded-[6px] px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-[var(--bg-hover)] hover:text-foreground focus-visible:outline-primary"
+        className="inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-[6px] px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-[var(--bg-hover)] hover:text-foreground focus-visible:outline-primary"
         onClick={event => {
           if (!isTauri()) return
           event.preventDefault()
@@ -47,7 +48,7 @@ export function SponsorButton() {
         <Heart aria-hidden="true" size={14} />
         Sponsor
       </a>
-      {failed && <p role="alert" className="popover-surface absolute left-0 top-9 z-50 w-72 select-text rounded-lg p-3 text-xs">Open {url} in your browser.</p>}
+      {failed && <p role="alert" className="popover-surface absolute right-0 top-9 z-50 w-72 select-text rounded-lg p-3 text-xs">Open {url} in your browser.</p>}
     </div>
   )
 }
@@ -76,12 +77,12 @@ export function NotificationsPopover({ release, runtime, phase, refresh, review 
       {open && (
         <div role="dialog" aria-label="Notifications"
           style={{ transformOrigin: 'top right' }}
-          className="popover-surface fixed right-3 top-11 z-50 w-[min(92vw,344px)] overflow-hidden rounded-[10px] md:absolute md:right-0 md:top-9">
+          className="popover-surface fixed right-3 top-11 z-50 w-[min(92vw,344px)] overflow-hidden rounded-[12px] md:absolute md:right-0 md:top-9">
           <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-3.5 py-2.5">
             <div className="flex items-center gap-2">
               <h2 className="text-[12px] font-medium text-foreground">Notifications</h2>
               {available && (
-                <span className="rounded-[4px] border border-[var(--border-popover)] px-1.5 py-[1px] text-[10px] font-medium text-[var(--accent-dot)]">
+                <span className="text-[11px] font-medium text-[var(--accent-dot)]">
                   1 new
                 </span>
               )}
@@ -95,7 +96,7 @@ export function NotificationsPopover({ release, runtime, phase, refresh, review 
 
           {release && (
             <div className="flex items-start gap-3 p-3.5">
-              <img src="/sidenote.svg" width={32} height={32} alt="" className="mt-0.5 size-8 shrink-0" />
+              <BrandMark size={30} className="mt-0.5" />
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-[12.5px] font-medium text-foreground">Sidenote v{release.latest}</h3>
@@ -105,11 +106,12 @@ export function NotificationsPopover({ release, runtime, phase, refresh, review 
                     </time>
                   )}
                 </div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="rounded-[4px] border border-[var(--border-popover)] px-1.5 py-[1px] text-[10px] font-medium text-muted-foreground">
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                  <span className="font-medium text-foreground/85">
                     {available ? 'Update available' : 'Latest release'}
                   </span>
-                  <span className="text-[11px] text-muted-foreground">{runtime}</span>
+                  <span>·</span>
+                  <span>{runtime}</span>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 pt-2">
                   {available && <Button size="sm" onClick={() => { setOpen(false); review() }}>Review update</Button>}
@@ -146,7 +148,7 @@ export function NotificationsPopover({ release, runtime, phase, refresh, review 
               </div>
               <div className="space-y-1.5 px-3.5 py-3">
                 <div className="flex items-start gap-2 rounded-[6px] px-1.5 py-1 transition-colors hover:bg-[var(--bg-hover)]">
-                  <span aria-hidden="true" className="mt-1.5 size-[5px] shrink-0 rounded-full bg-[var(--ready)]" />
+                  <span aria-hidden="true" className="mt-1.5 size-[6px] shrink-0 rounded-[2px] bg-[var(--ready)]" />
                   <div className="min-w-0 flex-1">
                     <p className="text-[11.5px] font-medium text-foreground">Local-first workspace</p>
                     <p className="text-[11px] leading-4 text-muted-foreground">
@@ -155,7 +157,7 @@ export function NotificationsPopover({ release, runtime, phase, refresh, review 
                   </div>
                 </div>
                 <div className="flex items-start gap-2 rounded-[6px] px-1.5 py-1 transition-colors hover:bg-[var(--bg-hover)]">
-                  <span aria-hidden="true" className="mt-1.5 size-[5px] shrink-0 rounded-full bg-[var(--accent-dot)]" />
+                  <span aria-hidden="true" className="mt-1.5 size-[6px] shrink-0 rounded-[2px] bg-[var(--accent-dot)]" />
                   <div className="min-w-0 flex-1">
                     <p className="text-[11.5px] font-medium text-foreground">Desktop updates</p>
                     <p className="text-[11px] leading-4 text-muted-foreground">

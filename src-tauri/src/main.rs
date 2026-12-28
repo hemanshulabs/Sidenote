@@ -4,12 +4,15 @@
 mod answers;
 #[cfg(windows)]
 mod audio;
+mod auth;
 #[cfg(windows)]
 mod feedback;
 #[cfg(windows)]
 mod groq;
 #[cfg(windows)]
 mod models;
+#[cfg(windows)]
+mod onboarding;
 mod runtime;
 #[cfg(windows)]
 mod storage;
@@ -26,17 +29,29 @@ fn main() {
         }
         return;
     }
-    let builder = tauri::Builder::default();
+    let builder = tauri::Builder::default()
+        .manage(auth::Auth::default())
+        .setup(|app| {
+            use tauri::Manager;
+            let window = app.get_webview_window("main").ok_or("window_missing")?;
+            #[cfg(windows)]
+            let first = onboarding::required();
+            #[cfg(not(windows))]
+            let first = false;
+            if first {
+                window.set_min_size(Some(tauri::LogicalSize::new(480, 440)))?;
+                window.set_size(tauri::LogicalSize::new(560, 520))?;
+                window.center()?;
+            } else {
+                window.maximize()?;
+            }
+            window.show()?;
+            Ok(())
+        });
     #[cfg(windows)]
     let builder = {
         use tauri::Manager;
         builder
-            .setup(|_| {
-                if !cfg!(debug_assertions) {
-                    let _ = models::setup_models();
-                }
-                Ok(())
-            })
             .plugin(tauri_plugin_updater::Builder::new().build())
             .plugin(tauri_plugin_global_shortcut::Builder::new().build())
             .manage(audio::Audio::default())
@@ -54,15 +69,22 @@ fn main() {
             })
             .invoke_handler(tauri::generate_handler![
                 runtime::runtime_info,
+                auth::auth_login,
+                auth::auth_cancel,
+                auth::auth_restore,
+                auth::auth_logout,
                 feedback::feedback_send,
                 updates::check_update,
                 updates::install_update,
                 updates::open_groq_keys,
                 updates::open_sponsor,
                 updates::open_release,
+                onboarding::system_check,
+                onboarding::finish_setup,
                 models::model_status,
                 models::setup_models,
                 audio::audio_sources,
+                audio::test_microphones,
                 audio::open_meet,
                 audio::audio_status,
                 audio::audio_control,
@@ -77,7 +99,13 @@ fn main() {
             ])
     };
     #[cfg(not(windows))]
-    let builder = builder.invoke_handler(tauri::generate_handler![runtime::runtime_info]);
+    let builder = builder.invoke_handler(tauri::generate_handler![
+        runtime::runtime_info,
+        auth::auth_login,
+        auth::auth_cancel,
+        auth::auth_restore,
+        auth::auth_logout
+    ]);
     builder
         .run(tauri::generate_context!())
         .expect("could not start Sidenote");

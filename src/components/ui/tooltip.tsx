@@ -86,15 +86,15 @@ export function Tooltip({
     clearTimers()
     if (!mounted && !open) return
     lastClosedAt = Date.now()
-    if (dismissActive === unmountNow) dismissActive = null
     if (instant) {
-      setOpen(false)
-      setMounted(false)
-      setLayout(null)
+      if (dismissActive === unmountNow) dismissActive = null
+      unmountNow()
       return
     }
+    // A neighboring trigger can dismiss this tooltip before its exit completes.
     setOpen(false)
     exitTimerRef.current = window.setTimeout(() => {
+      if (dismissActive === unmountNow) dismissActive = null
       setMounted(false)
       setLayout(null)
     }, EXIT_MS)
@@ -201,7 +201,9 @@ export function Tooltip({
         className={fullWidth ? 'flex w-full shrink-0' : 'inline-flex shrink-0'}
         onMouseEnter={() => show(false)}
         onMouseLeave={() => hide(false)}
-        onFocusCapture={() => show(true)}
+        onFocusCapture={event => {
+          if (event.target.matches(':focus-visible')) show(true)
+        }}
         onBlurCapture={() => hide(true)}
         onPointerDownCapture={() => hide(true)}
       >

@@ -1,0 +1,5 @@
+{
+  "bundle": {
+    "resources": { "target/intent-build/out/intent/": "intent/" }
+  }
+}

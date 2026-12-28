@@ -8,6 +8,7 @@ import { answerForQuestion, openingQuestion } from './answer'
 import type { Meeting } from './meetings'
 import { fonts, loadAppearance } from './appearance'
 import { useLocalAnswer } from './localAnswer'
+import { useMeetingContext } from './useMeetingContext'
 import { AnswerContent } from './AnswerContent'
 import './overlay.css'
 
@@ -18,8 +19,9 @@ const SCREEN_MARGIN = 24
 const RESIZE_EPSILON = 2
 
 type OverlayProps = {
-  meeting: Pick<Meeting, 'brief' | 'agent' | 'localAI' | 'cloudSlots'>
+  meeting: Pick<Meeting, 'brief' | 'agent' | 'localAI' | 'cloudSlots' | 'cloudModel' | 'vectors'>
   title?: ReactNode
+  testControls?: ReactNode
   onEnd: () => void | Promise<void>
 }
 
@@ -27,12 +29,16 @@ function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(max, value))
 }
 
-export function Overlay({ meeting, title, onEnd }: OverlayProps) {
+export function Overlay({ meeting, title, testControls, onEnd }: OverlayProps) {
   const [hidden, setHidden] = useState(false)
   const [ending, setEnding] = useState(false)
   const phase = useAudio(state => state.phase)
+  const changingCapture = useAudio(state => state.busy)
+  const sourceKey = useAudio(({ phase, source }) => JSON.stringify([phase, source?.kind, source?.pid, source?.stamp]))
   const [manualSession] = useState(phase === 'idle')
-  const detected = useAudio(state => !title && state.phase === 'live' ? state.question : null)
+  const testing = !!testControls
+  const micTest = useAudio(state => testing && state.source?.kind === 'microphone')
+  const detected = useAudio(state => (!title || micTest) && state.phase === 'live' ? state.question : null)
   const [appearance] = useState(loadAppearance)
   const { answerOnly, opacity, textSize, width, maxHeight } = appearance
   const appliedWidth = useRef<number | null>(null)
@@ -43,17 +49,29 @@ export function Overlay({ meeting, title, onEnd }: OverlayProps) {
   const scroll = useRef<HTMLDivElement>(null)
   const content = useRef<HTMLDivElement>(null)
   const collapsed = hidden || ending
-  const question = detected || openingQuestion(meeting)
-  // The provider chosen at activation answers the opening prompt too.
+  useEffect(() => {
+    const audio = useAudio.getState()
+    if (collapsed && testing && !ending && (audio.phase !== 'idle' || audio.busy)) {
+      void audio.control('stop')
+    }
+  }, [collapsed, testing, ending])
+  const question = detected || (micTest ? '' : openingQuestion(meeting))
   const slots = meeting.cloudSlots
+  const listening = (!title || micTest) && !collapsed && !changingCapture &&
+    (phase === 'live' || (manualSession && phase === 'idle'))
+  const context = useMeetingContext(meeting, question, sourceKey, listening)
   const generated = useLocalAnswer(
     meeting,
-    question,
-    (!!meeting.localAI || !!slots?.length) && !title && !collapsed &&
-      (phase === 'live' || (manualSession && phase === 'idle')),
+    context ? question : '',
+    (!!meeting.localAI || !!slots?.length) && listening,
     slots,
+    sourceKey,
+    !!detected,
+    context,
   )
-  const answer = generated?.text || (generated?.phase === 'writing' ? '…' : answerForQuestion(meeting, question))
+  const answer = micTest && !detected
+    ? (phase === 'live' ? 'Ask a question, then pause briefly.' : '')
+    : generated?.text || (!context || generated?.phase === 'writing' ? '…' : answerForQuestion(context, question))
 
   // Track the current display work area so height resizing stays clamped and DPI-stable.
   useLayoutEffect(() => {
@@ -249,7 +267,8 @@ export function Overlay({ meeting, title, onEnd }: OverlayProps) {
         {!collapsed && (
           <div ref={scroll} className="overlay-scroll">
             <div ref={content} className="overlay-content">
-              {!answerOnly && (
+              {testControls}
+              {!answerOnly && question && (
                 <div
                   className="overlay-question"
                   style={{ color: appearance.question, fontSize: appearance.questionSize }}

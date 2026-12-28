@@ -5,7 +5,7 @@ import refresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
-  { ignores: ['dist/**', 'coverage/**', 'src-tauri/**', 'assets/**', 'web/**', 'worker/**'] },
+  { ignores: ['dist/**', 'coverage/**', 'src-tauri/**', 'agent-system/training/.venv/**', 'assets/**', 'web/**', 'worker/**'] },
   { files: ['scripts/*.mjs'], languageOptions: { globals: globals.node } },
   js.configs.recommended,
   ...tseslint.configs.recommended,

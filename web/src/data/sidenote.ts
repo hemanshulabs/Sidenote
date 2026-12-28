@@ -1,50 +1,21 @@
 export const releaseUrl = 'https://github.com/hemanshulabs/sidenote/releases'
 export const repoUrl = 'https://github.com/hemanshulabs/sidenote'
 
-export type FeatureGridItem = {
-  id: string
-  icon: 'mic' | 'file' | 'cpu' | 'shield' | 'layers' | 'keyboard'
-  title: string
-  description: string
-  keys?: string[]
-}
-
-export const featureGrid: FeatureGridItem[] = [
+export const landingFaq = [
   {
-    id: 'detection',
-    icon: 'mic',
-    title: 'English transcription',
-    description: 'Listens to selected Chrome meeting audio while your mic stays off.',
+    q: 'Does Sidenote capture my microphone?',
+    a: 'No. During meetings, Sidenote captures only playback from the meeting window you select (Chrome Meet or Zoom). A microphone is used only if you explicitly open Test microphone to practice with synthetic input.',
   },
   {
-    id: 'resume',
-    icon: 'file',
-    title: 'Resume context',
-    description: 'Import TXT or text-based PDF files and check matching skills.',
+    q: 'Do I need an account or API key to use Sidenote?',
+    a: 'Starting with v0.6.0, sign in with Google or GitHub to open the desktop workspace. Your browser returns you to Sidenote automatically. Only optional Groq Cloud AI requires your own API key.',
   },
   {
-    id: 'models',
-    icon: 'cpu',
-    title: 'Local or Cloud AI',
-    description: 'Run answers on-device by default, or allow optional Groq.',
+    q: 'Which platforms are supported?',
+    a: 'Windows 11 x64 includes native WASAPI audio capture, DPAPI-encrypted SQLite storage, Credential Manager key storage, and local Whisper.cpp/llama.cpp setup. Prebuilt macOS (.dmg) and Linux (.deb, .AppImage) installers package the workspace.',
   },
   {
-    id: 'overlay',
-    icon: 'layers',
-    title: 'Adjustable overlay',
-    description: 'Tune fonts, colors, opacity, and answer-only reading mode.',
+    q: 'Can other participants see the overlay when I share my screen?',
+    a: 'OS content-protection flags alone cannot guarantee exclusion across every meeting client and sharing mode. Always run Test overlay and verify visibility with another participant before a real session.',
   },
-  {
-    id: 'shortcuts',
-    icon: 'keyboard',
-    title: 'Keyboard shortcuts',
-    description: 'Hide or show the overlay anytime without leaving the call.',
-    keys: ['Ctrl', 'Shift', 'F9'],
-  },
-  {
-    id: 'privacy',
-    icon: 'shield',
-    title: 'Screen-share check',
-    description: 'Test the sample overlay with another participant before sharing.',
-  },
-]
+] as const

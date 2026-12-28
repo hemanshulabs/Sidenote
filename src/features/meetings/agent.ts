@@ -5,6 +5,7 @@ export const emptyBrief = {
   skills: '',
   experience: '',
   resume: '',
+  memory: '',
 }
 
 export type Brief = typeof emptyBrief
@@ -34,9 +35,8 @@ export function parseSkills(text: string) {
   return [...unique.values()]
 }
 
-export function prepareAgent(brief: Brief) {
-  // Each brief has its own in-memory index. No cross-meeting or network lookup.
-  const entries = sentences(brief.resume).map(text => {
+function index(source: string) {
+  const entries = sentences(source).map(text => {
     const tokens = words(text)
     return { text, terms: new Set(tokens), phrase: ' ' + tokens.join(' ') + ' ' }
   })
@@ -44,11 +44,6 @@ export function prepareAgent(brief: Brief) {
   for (const entry of entries) {
     for (const term of entry.terms) frequency.set(term, (frequency.get(term) ?? 0) + 1)
   }
-
-  const skills = parseSkills(brief.skills).map(name => {
-    const phrase = ' ' + words(name).join(' ') + ' '
-    return { name, mentioned: entries.some(entry => entry.phrase.includes(phrase)) }
-  })
 
   function rank(query: string, priorities = new Set<string>()) {
     const terms = new Set(words(query))
@@ -65,9 +60,24 @@ export function prepareAgent(brief: Brief) {
       .slice(0, 3).map(row => row.text)
   }
 
+  return { entries, rank }
+}
+
+export function prepareAgent(brief: Brief) {
+  const { entries, rank } = index(brief.resume)
+  // Keep opt-in facts out of the resume index, highlights and cloud prompts.
+  const notes = index(brief.memory ?? '')
+  const skills = parseSkills(brief.skills).map(name => {
+    const phrase = ' ' + words(name).join(' ') + ' '
+    return { name, mentioned: entries.some(entry => entry.phrase.includes(phrase)) }
+  })
   const priorities = new Set(words([brief.role, brief.skills].join(' ')))
   const highlights = rank([brief.role, brief.skills, brief.experience, brief.description].join(' '), priorities)
-  return { skills, highlights, retrieve: (query: string) => rank(query) }
+  function recall(query: string) {
+    const subject = query.replace(/\b(?:used|use|using|built|build|worked|working|tell|me|yourself|describe|give|example|would|could|please|can|when|why|where|time|approach)\b/gi, ' ')
+    return notes.rank(subject)
+  }
+  return { skills, highlights, retrieve: (query: string) => rank(query), recall }
 }
 
 export type Agent = ReturnType<typeof prepareAgent>

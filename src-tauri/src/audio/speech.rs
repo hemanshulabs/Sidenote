@@ -18,10 +18,86 @@ fn runtime() -> Option<PathBuf> {
 
 fn question(text: &str) -> bool {
     let line = text.trim().to_ascii_lowercase();
-    line.split_whitespace().count() >= 3
+    if line.ends_with("...") || line.ends_with('…') {
+        return false;
+    }
+    // Strip conversational fillers for matching only, never from the draft input.
+    let words: Vec<_> = line
+        .split_whitespace()
+        .map(|w| w.trim_matches([',', '.', '?', '!', ':', ';']))
+        .filter(|w| !w.is_empty())
+        .skip_while(|w| {
+            matches!(
+                *w,
+                "so" | "okay"
+                    | "ok"
+                    | "well"
+                    | "um"
+                    | "uh"
+                    | "now"
+                    | "and"
+                    | "please"
+                    | "alright"
+                    | "right"
+            )
+        })
+        .collect();
+    let query = words.join(" ");
+    if matches!(
+        query.as_str(),
+        "why"
+            | "how"
+            | "why not"
+            | "how so"
+            | "what else"
+            | "introduce yourself"
+            | "repeat that"
+            | "repeat it"
+            | "say that again"
+            | "tell me more"
+    ) {
+        return true;
+    }
+    if words.len() < 2
+        || matches!(
+            words.last(),
+            Some(&("if" | "the" | "a" | "to" | "would" | "could" | "about" | "through"))
+        )
+    {
+        return false;
+    }
+    if words.len() == 2 {
+        return line.ends_with('?')
+            || matches!(
+                words[0],
+                "describe" | "explain" | "compare" | "implement" | "define"
+            );
+    }
+    words.len() >= 3
         && (line.ends_with('?')
             || [
                 "tell me ",
+                "repeat your ",
+                "going back to ",
+                "back to ",
+                "tell us ",
+                "walk us ",
+                "talk me through ",
+                "define ",
+                "give us ",
+                "would you ",
+                "did you ",
+                "are you ",
+                "is there ",
+                "does ",
+                "which ",
+                "who ",
+                "what's ",
+                "what’s ",
+                "i wonder how ",
+                "i'm curious how ",
+                "i'd like to know ",
+                "i want to know ",
                 "walk me ",
                 "describe ",
                 "explain ",
@@ -51,7 +127,7 @@ fn question(text: &str) -> bool {
                 "do you ",
             ]
             .iter()
-            .any(|prefix| line.starts_with(prefix)))
+            .any(|prefix| query.starts_with(prefix)))
 }
 
 fn wav(samples: &[i16]) -> Vec<u8> {
@@ -183,11 +259,12 @@ impl Segment {
     }
 }
 
-/// Applies one recognition result to the live status. A failed recognition is
-/// transient, so it is left alone and the worker keeps listening.
-fn accept(status: &mut super::Status, result: Option<&str>) {
+/// Applies one recognition result to the live status using the caller's
+/// acceptance decision. A failed recognition is transient, so it is left alone
+/// and the worker keeps listening.
+fn accept_with_decision(status: &mut super::Status, result: Option<&str>, accepted: bool) {
     match result {
-        Some(text) if question(text) => {
+        Some(text) if accepted => {
             status.question = Some(text.chars().take(800).collect());
         }
         Some(_) => {
@@ -197,6 +274,11 @@ fn accept(status: &mut super::Status, result: Option<&str>) {
         }
         None => {}
     }
+}
+
+#[cfg(test)]
+fn accept(status: &mut super::Status, result: Option<&str>) {
+    accept_with_decision(status, result, result.is_some_and(question));
 }
 
 pub(super) struct Speech {
@@ -218,14 +300,31 @@ fn enqueue(tx: &SyncSender<Vec<i16>>, samples: Vec<i16>) -> bool {
 /// so the next utterance can still be recognised without restarting capture.
 fn worker(
     rx: Receiver<Vec<i16>>,
+    intent: Option<super::intent::Intent>,
     mut recognize: impl FnMut(&[i16]) -> Option<String>,
     signal: &Signal,
 ) {
+    let mut intent = intent;
     while let Ok(samples) = rx.recv() {
         if signal.permitted() != Ok(true) {
             break;
         }
         let result = recognize(&samples);
+        if signal.permitted() != Ok(true) {
+            break;
+        }
+        let accepted = result.as_ref().is_some_and(|text| {
+            if text.trim().is_empty() {
+                return false;
+            }
+            if let Some(worker) = intent.as_mut() {
+                if let Some(decision) = worker.accept(text, signal) {
+                    return decision || question(text);
+                }
+                intent = None;
+            }
+            question(text)
+        });
         if signal.permitted() != Ok(true) {
             break;
         }
@@ -235,7 +334,7 @@ fn worker(
         }
         // A timeout, launch failure or cancellation is transient: keep listening
         // instead of disabling speech for the rest of the session.
-        accept(&mut status, result.as_deref());
+        accept_with_decision(&mut status, result.as_deref(), accepted);
     }
 }
 
@@ -249,6 +348,7 @@ impl Speech {
             .spawn(move || {
                 worker(
                     rx,
+                    super::intent::Intent::start(),
                     |samples| recognize(samples, &worker_signal),
                     &worker_signal,
                 )
@@ -291,6 +391,7 @@ mod tests {
         let handle = thread::spawn(move || {
             worker(
                 rx,
+                None,
                 |samples| {
                     if samples.first() == Some(&0) {
                         None
@@ -385,6 +486,36 @@ mod tests {
         assert_eq!(audio_context(6 * 16000), "512");
         assert_eq!(audio_context(6 * 16000 + 1), "0");
     }
+    #[test]
+    fn conversational_questions() {
+        for text in [
+            "So, um, how would you handle retries.",
+            "Okay well could you explain caching",
+            "Would you walk us through your approach.",
+            "I'm curious how you tested it.",
+            "And what about latency",
+            "Why?",
+            "How so.",
+            "Explain indexing.",
+            "Did you use queues",
+            "Repeat that.",
+            "Say that again.",
+            "What’s your strategy.",
+        ] {
+            assert!(question(text), "{text}");
+        }
+        for text in [
+            "Okay, thank you.",
+            "I know how caching works.",
+            "What would you do if...",
+            "Can you",
+            "So, what about",
+            "Right?",
+        ] {
+            assert!(!question(text), "{text}");
+        }
+    }
+
     #[test]
     fn non_question_speech_clears_detected_question() {
         let mut status = super::super::Status::new("live", None);

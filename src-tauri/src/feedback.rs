@@ -51,11 +51,31 @@ fn validate(payload: &Payload) -> Result<(), &'static str> {
     Ok(())
 }
 
+fn map_status(status: reqwest::StatusCode) -> Result<(), &'static str> {
+    if status.is_success() {
+        return Ok(());
+    }
+    Err(if status.as_u16() == 429 {
+        "rate_limited"
+    } else if status.is_redirection() || status.is_client_error() {
+        "rejected"
+    } else {
+        "server"
+    })
+}
+
+fn feedback_client() -> Result<reqwest::Client, &'static str> {
+    reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .map_err(|_| "network")
+}
+
 #[tauri::command]
 pub async fn feedback_send(endpoint: String, payload: Payload) -> Result<Sent, &'static str> {
     validate(&payload)?;
     let url = valid_endpoint(&endpoint).ok_or("invalid_endpoint")?;
-    let response = reqwest::Client::new()
+    let response = feedback_client()?
         .post(url)
         .header("User-Agent", "Sidenote-Feedback")
         .json(&payload)
@@ -63,16 +83,7 @@ pub async fn feedback_send(endpoint: String, payload: Payload) -> Result<Sent, &
         .send()
         .await
         .map_err(|_| "network")?;
-    let status = response.status();
-    if !status.is_success() {
-        return Err(if status.as_u16() == 429 {
-            "rate_limited"
-        } else if status.is_client_error() {
-            "rejected"
-        } else {
-            "server"
-        });
-    }
+    map_status(response.status())?;
     let sent: Sent = response.json().await.map_err(|_| "server")?;
     if sent.number == 0 || sent.url.is_empty() {
         return Err("server");
@@ -111,5 +122,27 @@ mod tests {
         let mut bad = payload();
         bad.text = " ".into();
         assert_eq!(validate(&bad), Err("invalid"));
+    }
+
+    #[test]
+    fn rejects_redirects_and_builds_no_redirect_client() {
+        assert!(feedback_client().is_ok());
+        for code in [
+            reqwest::StatusCode::MOVED_PERMANENTLY,
+            reqwest::StatusCode::FOUND,
+            reqwest::StatusCode::TEMPORARY_REDIRECT,
+            reqwest::StatusCode::PERMANENT_REDIRECT,
+        ] {
+            assert_eq!(map_status(code), Err("rejected"));
+        }
+        assert_eq!(map_status(reqwest::StatusCode::OK), Ok(()));
+        assert_eq!(
+            map_status(reqwest::StatusCode::TOO_MANY_REQUESTS),
+            Err("rate_limited")
+        );
+        assert_eq!(
+            map_status(reqwest::StatusCode::INTERNAL_SERVER_ERROR),
+            Err("server")
+        );
     }
 }

@@ -1,0 +1,496 @@
+/* Minimal login & sign-up matching Sidenote's unified tray system & crisp 7px geometry. */
+.account-page {
+  --bg-canvas: #141414;
+  --bg-tray: #1a1a1a;
+  --bg-card: #212121;
+  --bg-hint: #1b1b1b;
+  --bg-hover: rgb(255 255 255 / 6%);
+
+  --bg-google: #f2f2f2;
+  --bg-google-hover: #ffffff;
+  --fg-google: #141414;
+  --border-google: rgb(0 0 0 / 28%);
+  --shadow-google:
+    inset 0 1px 0 rgb(255 255 255 / 95%),
+    inset 0 -1px 0 rgb(0 0 0 / 12%),
+    0 1px 2px rgb(0 0 0 / 26%);
+  --shadow-google-active: inset 0 1px 1.5px rgb(0 0 0 / 16%);
+
+  --bg-github: #2e2e2e;
+  --bg-github-hover: #383838;
+  --fg-github: #f0f0f0;
+  --border-github: #3f3f3f;
+  --shadow-github:
+    inset 0 1px 0 rgb(255 255 255 / 8%),
+    0 1px 2px rgb(0 0 0 / 26%);
+  --shadow-github-active: inset 0 1px 1.5px rgb(0 0 0 / 22%);
+
+  --accent: #ea580c;
+  --accent-text: #fb923c;
+  --ready: #34d399;
+  --ready-bg: rgb(52 211 153 / 10%);
+  --ready-border: rgb(52 211 153 / 24%);
+  --error: #f87171;
+  --error-bg: rgb(248 113 113 / 10%);
+  --error-border: rgb(248 113 113 / 26%);
+
+  --fg-primary: #ececec;
+  --fg-muted: #9c9c9c;
+  --fg-subtle: #787878;
+
+  --border-subtle: #2a2a2a;
+  --border-card: #313131;
+  --border-strong: #3a3a3a;
+
+  color-scheme: dark;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  background: var(--bg-canvas);
+  color: var(--fg-primary);
+  font-family: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+.account-page[data-theme="light"] {
+  --bg-canvas: #ececec;
+  --bg-tray: #e5e5e8;
+  --bg-card: #f5f5f6;
+  --bg-hint: #ececef;
+  --bg-hover: rgb(0 0 0 / 4.5%);
+
+  --bg-google: #ffffff;
+  --bg-google-hover: #f9f9fa;
+  --fg-google: #171717;
+  --border-google: #d2d2d8;
+  --shadow-google:
+    inset 0 1px 0 rgb(255 255 255 / 95%),
+    0 1px 2px rgb(0 0 0 / 5%);
+  --shadow-google-active: inset 0 1px 1.5px rgb(0 0 0 / 8%);
+
+  --bg-github: #1f1f22;
+  --bg-github-hover: #2d2d32;
+  --fg-github: #ffffff;
+  --border-github: #1f1f22;
+  --shadow-github:
+    inset 0 1px 0 rgb(255 255 255 / 12%),
+    0 1px 2px rgb(0 0 0 / 12%);
+  --shadow-github-active: inset 0 1px 1.5px rgb(0 0 0 / 24%);
+
+  --accent: #d9480f;
+  --accent-text: #c2410c;
+  --ready: #16a34a;
+  --ready-bg: rgb(22 163 74 / 8%);
+  --ready-border: rgb(22 163 74 / 22%);
+  --error: #c92a2a;
+  --error-bg: rgb(201 42 42 / 7%);
+  --error-border: rgb(201 42 42 / 22%);
+
+  --fg-primary: #1f1f22;
+  --fg-muted: #5e5e66;
+  --fg-subtle: #767680;
+
+  --border-subtle: #d6d6dc;
+  --border-card: #cfcfd5;
+  --border-strong: #c7c7ce;
+
+  color-scheme: light;
+}
+
+.account-page :focus-visible {
+  outline: 1.5px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Floating theme toggle (no header bar) */
+.account-theme {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
+  border: 0;
+  background: transparent;
+  color: var(--fg-muted);
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.account-theme-corner {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 10;
+}
+
+.account-theme:hover {
+  background: var(--bg-hover);
+  color: var(--fg-primary);
+}
+
+/* Centered auth shell */
+.account-shell {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 20px;
+}
+
+/* Two-layer flat tray card matching Sidenote Desktop & Landing */
+.account-tray {
+  width: min(100%, 420px);
+  background: var(--bg-tray);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 4px;
+  animation: account-enter 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes account-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.account-tray-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.account-tray-title {
+  color: var(--fg-muted);
+}
+
+.account-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+
+.account-status[data-tone="ready"] {
+  color: var(--fg-primary);
+}
+
+.account-status[data-tone="error"] {
+  color: var(--error);
+}
+
+/* Consistent 6px square inline status dot (no pill badges) */
+.account-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--fg-subtle);
+  flex-shrink: 0;
+}
+
+.account-status[data-tone="ready"] .account-dot {
+  background: var(--ready);
+}
+
+.account-status[data-tone="error"] .account-dot {
+  background: var(--error);
+}
+
+.account-card {
+  padding: 32px 28px 26px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-card);
+  border-radius: 8px;
+}
+
+.account-head,
+.account-result-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.account-mark {
+  display: block;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 18px;
+}
+
+.account-mark-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.account-card h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.028em;
+  color: var(--fg-primary);
+  text-wrap: balance;
+}
+
+.account-subtitle {
+  margin: 8px 0 0;
+  max-width: 312px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--fg-muted);
+  text-wrap: balance;
+}
+
+/* Provider buttons (crisp 7px radius matching landing & desktop) */
+.account-providers {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 26px 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.provider-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 42px;
+  padding: 0 16px;
+  border-radius: 7px;
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 110ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.provider-btn:active:enabled {
+  transform: scale(0.985);
+}
+
+.provider-btn:disabled:not([data-busy="true"]) {
+  cursor: not-allowed;
+  background: var(--bg-hint);
+  color: var(--fg-subtle);
+  border: 1px solid var(--border-subtle);
+  box-shadow: none;
+}
+
+.provider-btn:disabled:not([data-busy="true"]) .provider-icon {
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+
+.provider-btn[data-busy="true"] {
+  cursor: wait;
+  opacity: 0.92;
+}
+
+.provider-spinner {
+  animation: account-spin 0.72s linear infinite;
+}
+
+@keyframes account-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.provider-btn-google {
+  background: var(--bg-google);
+  color: var(--fg-google);
+  border: 1px solid var(--border-google);
+  box-shadow: var(--shadow-google);
+}
+
+.provider-btn-google:hover:enabled {
+  background: var(--bg-google-hover);
+}
+
+.provider-btn-google:active:enabled {
+  box-shadow: var(--shadow-google-active);
+}
+
+.provider-btn-github {
+  background: var(--bg-github);
+  color: var(--fg-github);
+  border: 1px solid var(--border-github);
+  box-shadow: var(--shadow-github);
+}
+
+.provider-btn-github:hover:enabled {
+  background: var(--bg-github-hover);
+}
+
+.provider-btn-github:active:enabled {
+  box-shadow: var(--shadow-github-active);
+}
+
+.provider-icon {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+/* Guidance / error row */
+.account-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 10px 12px;
+  border-radius: 7px;
+  background: var(--bg-hint);
+  border: 1px solid var(--border-subtle);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--fg-muted);
+  text-align: left;
+}
+
+.account-hint svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--fg-subtle);
+}
+
+.account-hint[data-tone="safe"] svg {
+  color: var(--ready);
+}
+
+.account-hint[data-tone="error"] {
+  background: var(--error-bg);
+  border-color: var(--error-border);
+  color: var(--error);
+}
+
+.account-hint[data-tone="error"] svg {
+  color: var(--error);
+}
+
+/* Switch between Log in and Sign up */
+.account-switch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 20px;
+  font-size: 13px;
+  color: var(--fg-muted);
+}
+
+.account-switch-link {
+  color: var(--fg-primary);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 3px;
+  border-radius: 4px;
+  padding: 1px 2px;
+  transition: text-decoration-color 140ms ease, color 140ms ease;
+}
+
+.account-switch-link:hover {
+  color: var(--accent-text);
+  text-decoration-color: var(--accent);
+}
+
+/* Complete / failed state */
+.account-result-state {
+  padding: 8px 0 4px;
+}
+
+.account-state-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 16px;
+  border-radius: 10px;
+  background: var(--ready-bg);
+  border: 1px solid var(--ready-border);
+  color: var(--ready);
+}
+
+.account-state-icon[data-state="failed"] {
+  background: var(--error-bg);
+  border-color: var(--error-border);
+  color: var(--error);
+}
+
+.account-return-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  margin-top: 22px;
+  padding: 0 18px;
+  border-radius: 7px;
+  background: var(--bg-github);
+  border: 1px solid var(--border-github);
+  color: var(--fg-github);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 140ms ease;
+}
+
+.account-return-btn:hover {
+  background: var(--bg-github-hover);
+}
+
+@media (max-width: 440px) {
+  .account-shell {
+    padding: 20px 14px;
+  }
+
+  .account-card {
+    padding: 26px 20px 22px;
+  }
+
+  .account-card h1 {
+    font-size: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .account-tray {
+    animation: none;
+  }
+
+  .provider-spinner {
+    animation: none;
+  }
+
+  .provider-btn {
+    transition: none;
+  }
+
+  .provider-btn:active:enabled {
+    transform: none;
+  }
+}

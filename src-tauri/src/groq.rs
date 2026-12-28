@@ -13,11 +13,26 @@ static CLIENT: OnceLock<Client> = OnceLock::new();
 static COOLDOWN: Mutex<[Option<Instant>; vault::COUNT as usize]> =
     Mutex::new([None; vault::COUNT as usize]);
 
+#[derive(Default, serde::Deserialize)]
+enum Model {
+    #[default]
+    #[serde(rename = "20b")]
+    Fast,
+    #[serde(rename = "120b")]
+    Large,
+}
+
 #[derive(serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Prompt {
+    #[serde(default, skip_serializing)]
+    model: Model,
     question: String,
     candidate_facts: Vec<String>,
+    #[serde(default)]
+    role: String,
+    #[serde(default)]
+    job_requirements: String,
 }
 
 fn cooldown(status: u16, retry: Option<&str>) -> Option<Duration> {
@@ -112,8 +127,12 @@ async fn request(
         let _ = CLIENT.set(client);
     }
     let client = CLIENT.get().ok_or(FAILED)?;
+    let model = match prompt.model {
+        Model::Fast => "openai/gpt-oss-20b",
+        Model::Large => "openai/gpt-oss-120b",
+    };
     let body = serde_json::json!({
-        "model":"openai/gpt-oss-20b", "reasoning_effort":"low", "max_completion_tokens":style.tokens()+384, "stream":true,
+        "model":model, "reasoning_effort":"low", "max_completion_tokens":style.tokens()+384, "stream":true,
         "messages":[{"role":"system","content":style.instruction()},{"role":"user","content":serde_json::to_string(&prompt).map_err(|_|FAILED)?}]
     });
     let body = &body;
@@ -185,6 +204,8 @@ pub async fn cloud_answer(
             .any(|(i, s)| !(1..=vault::COUNT).contains(s) || slots[..i].contains(s))
         || prompt.question.trim().is_empty()
         || prompt.question.chars().count() > 800
+        || prompt.role.chars().count() > 80
+        || prompt.job_requirements.chars().count() > 306
         || prompt.candidate_facts.len() > 3
         || prompt
             .candidate_facts
@@ -249,6 +270,15 @@ mod tests {
         assert!(cooldown(401, None).is_some());
         assert!(cooldown(500, None).is_none());
     }
+    #[test]
+    fn model_is_allowlisted_and_not_part_of_the_question() {
+        let body = r#"{"model":"120b","question":"Example","candidateFacts":[],"role":"Tester","jobRequirements":"Testing"}"#;
+        let prompt = serde_json::from_str::<Prompt>(body).unwrap();
+        assert!(matches!(prompt.model, Model::Large));
+        assert!(serde_json::to_value(prompt).unwrap().get("model").is_none());
+        assert!(serde_json::from_str::<Prompt>(&body.replace("120b", "other")).is_err());
+    }
+
     #[test]
     fn rejects_extra_private_fields() {
         assert!(serde_json::from_str::<Prompt>(

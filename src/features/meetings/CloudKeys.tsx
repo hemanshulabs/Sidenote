@@ -1,4 +1,4 @@
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowUpRight, LoaderCircle } from 'lucide-react'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -23,23 +23,43 @@ export function CloudKeys() {
   }
 
   return (
-    <section className="divide-y divide-[var(--border-subtle)] text-[12px]">
-      <div className="flex flex-wrap items-start justify-between gap-4 pb-5">
-        <div className="space-y-1">
+    <section className="section-tray text-[12px]">
+      <div className="section-head">
+        <span>Models</span>
+      </div>
+      <div className="section-body divide-y divide-[var(--border-subtle)] overflow-hidden">
+      <div className="flex flex-wrap items-start justify-between gap-4 p-4">
+        <div className="max-w-lg space-y-1">
           <h3 className="text-[12.5px] font-medium text-foreground">Local AI</h3>
-          <p className="text-[12px] text-muted-foreground">Qwen 2.5 0.5B runs on your device. No API key required.</p>
+          <p className="text-[12px] leading-5 text-muted-foreground">
+            Qwen 2.5 0.5B Instruct runs on your device to draft answers from your meeting brief. No API key required.
+          </p>
         </div>
-        <span className="rounded-[5px] border border-[var(--border-popover)] px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+        <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-foreground/85">
+          <span aria-hidden="true" className="size-[6px] rounded-[2px] bg-[var(--ready)]" />
           On device
         </span>
       </div>
 
-      <div className="space-y-4 py-5">
+      <div className="flex flex-wrap items-start justify-between gap-4 p-4">
+        <div className="max-w-lg space-y-1">
+          <h3 className="text-[12.5px] font-medium text-foreground">Speech recognition</h3>
+          <p className="text-[12px] leading-5 text-muted-foreground">
+            Whisper.cpp (English tiny) and Silero VAD transcribe selected meeting audio locally while your microphone stays off.
+          </p>
+        </div>
+        <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-foreground/85">
+          <span aria-hidden="true" className="size-[6px] rounded-[2px] bg-[var(--ready)]" />
+          On device
+        </span>
+      </div>
+
+      <div className="space-y-4 p-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-lg space-y-1">
             <h3 className="text-[12.5px] font-medium text-foreground">Cloud AI &middot; Groq</h3>
             <p className="text-[12px] leading-5 text-muted-foreground">
-              Add a Groq key to use GPT-OSS 20B with permission for individual meetings. Your Groq plan determines limits and charges.
+              Add a Groq key to use GPT-OSS 20B or 120B with permission for individual meetings. Your Groq plan determines limits and charges.
             </p>
             <p className="text-[11.5px] leading-5 text-muted-foreground">
               Cloud AI tries saved keys in order when a key is rate limited or rejected, then falls back to this device. Keys stay in Windows Credential Manager. Use one key per independently authorized organization. Keys in the same organization share limits.
@@ -74,7 +94,8 @@ export function CloudKeys() {
                 </span>
                 <div className="flex items-center gap-2">
                   {remove === slot && <Button size="sm" variant="ghost" onClick={() => setRemove(undefined)}>Cancel</Button>}
-                  <Button size="sm" variant="secondary" disabled={busy} onClick={() => remove === slot ? void change({ slot }) : setRemove(slot)}>
+                  <Button size="sm" variant="secondary" aria-busy={busy} disabled={busy} onClick={() => remove === slot ? void change({ slot }) : setRemove(slot)}>
+                    {busy && remove === slot && <LoaderCircle className="motion-safe:animate-spin" />}
                     {remove === slot ? 'Confirm removal' : 'Remove'}
                   </Button>
                 </div>
@@ -101,14 +122,18 @@ export function CloudKeys() {
                   maxLength={512}
                   aria-label="Groq API key"
                   placeholder="Groq API key"
-                  className="h-8 min-w-0 flex-1 rounded-[6px] border border-[var(--border-strong)] bg-card px-3 text-[12px] focus:border-[var(--accent-toggle)] focus:outline-none"
+                  className="h-8 min-w-0 flex-1 rounded-[7px] border border-[var(--border-strong)] bg-[var(--bg-input)] px-3 text-[12px] transition-colors focus:border-[var(--border-input-focus)] focus:outline-none"
                 />
-                <Button className="h-8 px-3" disabled={busy}>Add key</Button>
+                <Button className="h-8 px-3" aria-busy={busy} disabled={busy}>
+                  {busy && <LoaderCircle className="motion-safe:animate-spin" />}
+                  Add key
+                </Button>
               </form>
             )}
             {error && <p role="alert" className="text-[12px] text-red-400">{error}</p>}
           </div>
         )}
+      </div>
       </div>
     </section>
   )

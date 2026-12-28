@@ -30,7 +30,7 @@ pub struct Status {
     progress: Option<u8>,
 }
 
-fn root() -> Result<PathBuf> {
+pub(crate) fn root() -> Result<PathBuf> {
     Ok(PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or(ERROR)?).join("app.sidenote.desktop"))
 }
 

@@ -19,14 +19,15 @@ Items required to validate real-world behavior beyond synthetic tests:
 - **Audio isolation & clean-install testing:** Verify simultaneous unrelated audio sources alongside microphone isolation in multi-speaker calls, and test clean-laptop installation plus in-app Windows updates end-to-end.
 - **Open bug backlog:** Resolve tracked issues across UI state preservation (`#17`, `#18`, `#24`), speech worker recovery and stale question cleanup (`#15`, `#21`, `#22`), multiline IPC handling (`#23`), workspace ID validation (`#16`), and cloud key rotation tests (`#14`), prioritizing [`good first issue`](https://github.com/hemanshulabs/Sidenote/issues?q=is%3Aopen+label%3A%22good+first+issue%22) items.
 
-## Local Two-Stage Speech & Answer Pipeline
+## Local Meeting Preparation, Speech & Answers
 
 Planned improvements for accuracy and latency using local-first execution:
 
 1. **Synthetic evaluation baseline:** Build a versioned set of interview questions, non-questions, interruptions, and follow-ups, targeting `>= 90%` question detection (`<= 1` false prompt per 20 non-questions) and `<= 3s` p95 time to first useful draft after speech ends.
 2. **Dedicated question gate:** Evaluate a lightweight local classifier (`question`, `not_question`, `uncertain`) to reduce heuristic false triggers while keeping uncertain segments editable and preventing any tool execution or network access from transcript text.
-3. **Larger local answer model & optional tuning:** Benchmark 7B+ local models (quantization, RAM/CPU/GPU footprint, download size, and upstream license terms) paired with meeting-brief retrieval and optional LoRA tuning grounded strictly in candidate-supplied facts.
-4. **Resumable model packaging:** Keep model weights separate from the app binary with SHA-256 verification and safe fallback if a larger model is missing or slow.
+3. **Meeting-preparation agent:** Build structured context after a brief is saved and index the uploaded résumé in a local vector database. Retrieve supporting excerpts only from the active meeting when a question is accepted.
+4. **Larger local answer model & optional tuning:** Benchmark 7–8B local models and use the prepared context and retrieved résumé excerpts to ground personal claims in candidate-supplied facts.
+5. **Resumable model packaging:** Keep model weights separate from the app binary with SHA-256 verification and safe fallback if a larger model is missing or slow.
 
 ## Platform, Distribution & Security Hardening
 

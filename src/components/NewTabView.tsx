@@ -62,7 +62,7 @@ export function NewTabView({ modalOpen = false, onNewMeeting, onBrowseAll, onOpe
           </button>
         </div>
 
-        <label className="mt-3 flex h-9 items-center gap-2 rounded-[6px] border-[1.5px] border-[var(--accent-toggle)] bg-card px-3 text-[12px]">
+        <label className="mt-3 flex h-9 items-center gap-2 rounded-[7px] border border-[var(--border-input-focus)] bg-[var(--bg-input)] px-3 text-[12px]">
           <Search size={14} className="shrink-0 text-muted-foreground" />
           <input
             ref={searchRef}
@@ -88,7 +88,7 @@ export function NewTabView({ modalOpen = false, onNewMeeting, onBrowseAll, onOpe
                 onClick={() => onOpenMeeting(meeting)}
                 className="flex w-full items-center gap-4 rounded-[6px] p-1.5 text-left transition-colors hover:bg-[var(--bg-hover)]"
               >
-                <MeetingThumb meeting={meeting} />
+                <MeetingThumb />
                 <span className="min-w-0 flex-1 truncate text-[12.5px] font-medium text-foreground">
                   {meeting.brief.role}
                 </span>

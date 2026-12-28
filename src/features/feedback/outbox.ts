@@ -30,6 +30,7 @@ interface FeedbackState {
 type Sent = { url: string; number: number }
 
 const KEY = 'sidenote.feedback.v1'
+const WEB_SEND_TIMEOUT_MS = 15_000
 const timers = new Map<string, ReturnType<typeof setTimeout>>()
 const runtime = getRuntimeInfo().catch(() => null)
 
@@ -114,17 +115,25 @@ async function send(item: FeedbackItem): Promise<Sent> {
   if (isTauri()) {
     return invoke<Sent>('feedback_send', { endpoint: FEEDBACK_ENDPOINT, payload })
   }
-  const response = await fetch(FEEDBACK_ENDPOINT, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  })
-  if (!response.ok) throw response.status >= 500 ? 'server' : 'rejected'
-  const data: unknown = await response.json()
-  if (!data || typeof (data as Sent).url !== 'string' || typeof (data as Sent).number !== 'number') {
-    throw 'server'
+  // Match the 15-second timeout applied by the desktop Rust feedback sender.
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), WEB_SEND_TIMEOUT_MS)
+  try {
+    const response = await fetch(FEEDBACK_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    })
+    if (!response.ok) throw response.status >= 500 ? 'server' : 'rejected'
+    const data: unknown = await response.json()
+    if (!data || typeof (data as Sent).url !== 'string' || typeof (data as Sent).number !== 'number') {
+      throw 'server'
+    }
+    return data as Sent
+  } finally {
+    clearTimeout(timeout)
   }
-  return data as Sent
 }
 
 function errorCode(error: unknown) {

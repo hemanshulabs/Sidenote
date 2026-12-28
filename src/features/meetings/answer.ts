@@ -3,11 +3,11 @@ import { answerStyle } from './format'
 
 // The offline answer only quotes personal statements or turns resume
 // action sentences into first person. Job requirements are not personal facts.
-const action = /^(built|led|created|designed|developed|implemented|managed|maintained|improved|launched|worked|delivered|automated|reduced|increased|optimized|collaborated|supported|deployed|migrated|wrote|tested|owned|shipped|integrated|scaled|mentored|resolved|tuned|analyzed|trained|contributed|coordinated|refactored|engineered|established|architected|introduced|oversaw|streamlined|partnered|used)\s/i
+const action = /^(built|replaced|led|created|designed|developed|implemented|managed|maintained|improved|launched|worked|delivered|automated|reduced|increased|optimized|collaborated|supported|deployed|migrated|wrote|tested|owned|shipped|integrated|scaled|mentored|resolved|tuned|analyzed|trained|contributed|coordinated|refactored|engineered|established|architected|introduced|oversaw|streamlined|partnered|used)\s/i
 const heading = /^(skills|technologies|tools|languages|frameworks|education|certifications|summary|contact|experience)\s*:/i
 const contact = /@|https?:|www\.|(?:\d[ ().+-]*){9}/i
 
-function personalSentence(line: string) {
+export function personalSentence(line: string) {
   let text = line.replace(/^\s*(?:\d+[.)]|[-*●▪])\s*/, '').replace(/\s+/g, ' ').trim()
   if (text.length > 220 || contact.test(text) || heading.test(text) || /[•|▪]/.test(text)) return ''
   if (/^responsible for\s+/i.test(text)) {
@@ -51,8 +51,10 @@ export function openingAnswer({ brief, agent }: Pick<Meeting, 'brief' | 'agent'>
 export function resumeEvidence(context: Pick<Meeting, 'brief' | 'agent'>, question: string) {
   const query = question.trim()
   if (!query || query === openingQuestion(context) ||
-    /^(?:can you |could you )?(?:tell me about yourself|introduce yourself|(?:tell me about|walk me through|describe) your (?:background|experience|resume))[.?!]*$/i.test(query)) {
-    return context.agent.highlights
+    /^(?:(?:can|could|would) you )?(?:please )?(?:tell (?:me|us) (?:a (?:little|bit) )?about yourself|introduce yourself|(?:tell me about|walk me through|describe) your (?:background|experience|resume))[.?!]*$/i.test(query)) {
+    const summary = context.brief.resume.split(/\r?\n|\u2022/).map(line => line.trim())
+      .filter(line => !contact.test(line) && (action.test(line) || /\b(?:summary|profile|engineer|developer|analyst|designer|graduate|skills|student|specialist)\b/i.test(line)))
+    return [...new Set([...context.agent.highlights, ...summary])].slice(0, 6)
   }
   return context.agent.retrieve(query)
 }

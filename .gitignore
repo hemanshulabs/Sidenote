@@ -41,6 +41,7 @@ crash-reports/
 assets/refrence-image
 
 # Local build output and editor state
+public/embeddings/
 .wrangler/
 .vs/
 **/bin/
@@ -69,3 +70,6 @@ test-results/
 *.mobileprovision
 *.msi
 *.exe
+
+# Local tldraw canvas files
+tldraw/
