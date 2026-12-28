@@ -20,13 +20,23 @@ const CONFIG: &str = "auth_not_configured";
 struct Tokens {
     access: String,
     refresh: String,
-    email: String,
+    #[serde(flatten)]
+    profile: Profile,
 }
 
-// Refresh tokens stay in the OS vault. Only the display address crosses IPC.
+// The webview only receives these display fields. Keep credentials in native code.
+#[derive(Clone, Deserialize, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Profile {
+    email: String,
+    provider: Option<String>,
+    display_name: Option<String>,
+    photo_url: Option<String>,
+}
+
 struct Session {
     access: String,
-    email: String,
+    profile: Profile,
     renewed: Instant,
     checked: Instant,
 }
@@ -35,6 +45,18 @@ struct Session {
 pub struct Auth {
     session: Mutex<Option<Session>>,
     cancel: Mutex<Option<oneshot::Sender<()>>>,
+}
+
+#[cfg(windows)]
+impl Auth {
+    pub(crate) async fn require_session(&self) -> Result<()> {
+        self.session
+            .lock()
+            .await
+            .as_ref()
+            .map(|_| ())
+            .ok_or("auth_required")
+    }
 }
 
 fn origin() -> Result<&'static str> {
@@ -102,7 +124,7 @@ async fn post(path: &str, body: serde_json::Value) -> Result<reqwest::Response> 
     }
 }
 
-async fn install(slot: &mut Option<Session>, response: reqwest::Response) -> Result<String> {
+async fn install(slot: &mut Option<Session>, response: reqwest::Response) -> Result<Profile> {
     let tokens = response.json::<Tokens>().await.map_err(|_| OFFLINE)?;
     if entry()?.set_password(&tokens.refresh).is_err() {
         let _ = post("logout", json!({"refresh":tokens.refresh,"all":false})).await;
@@ -110,11 +132,11 @@ async fn install(slot: &mut Option<Session>, response: reqwest::Response) -> Res
     }
     *slot = Some(Session {
         access: tokens.access,
-        email: tokens.email.clone(),
+        profile: tokens.profile.clone(),
         renewed: Instant::now(),
         checked: Instant::now(),
     });
-    Ok(tokens.email)
+    Ok(tokens.profile)
 }
 
 fn callback(request: &str, port: u16, state: &str) -> Option<String> {
@@ -168,7 +190,7 @@ pub async fn auth_login(
     window: tauri::WebviewWindow,
     auth: tauri::State<'_, Auth>,
     light: Option<bool>,
-) -> Result<String> {
+) -> Result<Profile> {
     let base = origin()?;
     let theme = if light == Some(true) { "light" } else { "dark" };
     let mut slot = auth.session.try_lock().map_err(|_| "auth_busy")?;
@@ -223,7 +245,7 @@ pub async fn auth_cancel(auth: tauri::State<'_, Auth>) -> Result<()> {
 }
 
 #[tauri::command]
-pub async fn auth_restore(auth: tauri::State<'_, Auth>) -> Result<Option<String>> {
+pub async fn auth_restore(auth: tauri::State<'_, Auth>) -> Result<Option<Profile>> {
     let mut slot = auth.session.lock().await;
     if let Some(session) = slot.as_mut() {
         if session.renewed.elapsed() < Duration::from_secs(720) {
@@ -242,9 +264,10 @@ pub async fn auth_restore(auth: tauri::State<'_, Auth>) -> Result<Option<String>
                 if !response.status().is_success() {
                     return Err(OFFLINE);
                 }
+                session.profile = response.json().await.map_err(|_| OFFLINE)?;
                 session.checked = Instant::now();
             }
-            return Ok(Some(session.email.clone()));
+            return Ok(Some(session.profile.clone()));
         }
     }
     let Some(refresh) = saved()? else {
@@ -283,6 +306,49 @@ pub async fn auth_logout(auth: tauri::State<'_, Auth>, all: bool) -> Result<()> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_public_profile_fields_cross_ipc() {
+        let mut response = json!({
+            "access": "synthetic", "refresh": "synthetic", "email": "demo@example.invalid",
+        });
+        let legacy: Tokens = serde_json::from_value(response.clone()).unwrap();
+        assert!(legacy.profile.photo_url.is_none());
+        response["displayName"] = json!("Demo User");
+        response["provider"] = json!("github");
+        response["photoUrl"] = json!("https://avatars.githubusercontent.com/u/0");
+        let tokens: Tokens = serde_json::from_value(response).unwrap();
+        let profile = serde_json::to_value(tokens.profile).unwrap();
+        assert_eq!(profile.as_object().unwrap().len(), 4);
+        assert_eq!(profile["provider"], "github");
+        assert_eq!(profile["displayName"], "Demo User");
+        assert_eq!(
+            profile["photoUrl"],
+            "https://avatars.githubusercontent.com/u/0"
+        );
+        assert_eq!(profile["email"], "demo@example.invalid");
+    }
+
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn workspace_requires_a_session() {
+        let auth = Auth::default();
+        assert_eq!(auth.require_session().await, Err("auth_required"));
+        *auth.session.lock().await = Some(Session {
+            access: "synthetic".into(),
+            profile: Profile {
+                email: "demo@example.invalid".into(),
+                provider: None,
+                display_name: None,
+                photo_url: None,
+            },
+            renewed: Instant::now(),
+            checked: Instant::now(),
+        });
+        assert!(auth.require_session().await.is_ok());
+        *auth.session.lock().await = None;
+        assert!(auth.require_session().await.is_err());
+    }
 
     #[tokio::test]
     async fn loopback_ignores_invalid_request_then_accepts_browser() {

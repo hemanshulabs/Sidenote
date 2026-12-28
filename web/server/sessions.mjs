@@ -7,6 +7,16 @@ export const hash = value => createHash('sha256').update(value).digest('base64ur
 // PKCE challenges still use the unmodified SHA-256 function.
 const digestFor = token => hash('firebase-social-v1:' + token)
 
+// Each device keeps the provider it actually used, even for linked Firebase accounts.
+function publicProfile({ email, profile }) {
+  return {
+    email: profile?.email ?? email,
+    provider: profile?.provider ?? null,
+    displayName: profile?.displayName ?? null,
+    photoUrl: profile?.photoUrl ?? null,
+  }
+}
+
 export function sessions(pool) {
   async function transaction(work) {
     const db = await pool.connect()
@@ -31,22 +41,22 @@ export function sessions(pool) {
       await db.query(`UPDATE auth_sessions SET access_digest=$2,
         access_until=now()+interval '15 minutes' WHERE id=$1`, [id, digestFor(access)])
     } else {
-      await db.query(`INSERT INTO auth_sessions(id,user_id,access_digest,access_until)
-        VALUES ($1,$2,$3,now()+interval '15 minutes')`, [id, user.id, digestFor(access)])
+      await db.query(`INSERT INTO auth_sessions(id,user_id,access_digest,access_until,profile)
+        VALUES ($1,$2,$3,now()+interval '15 minutes',$4)`, [id, user.id, digestFor(access), JSON.stringify(user.profile)])
     }
     await db.query('INSERT INTO auth_refresh(digest,session_id) VALUES($1,$2)', [digestFor(refresh), id])
-    return { access, refresh, email: user.email }
+    return { access, refresh, ...publicProfile(user) }
   }
 
   return {
-    async authorize({ uid, email }, challenge) {
+    async authorize({ uid, email, provider, displayName, photoUrl }, challenge) {
       return transaction(async db => {
         const { rows } = await db.query(`INSERT INTO auth_users(id,firebase_uid,email) VALUES($1,$2,$3)
           ON CONFLICT(firebase_uid) DO UPDATE SET email=excluded.email RETURNING id`,
           [randomUUID(), uid, email])
         const code = random()
-        await db.query('INSERT INTO auth_codes(digest,challenge,user_id) VALUES($1,$2,$3)',
-          [digestFor(code), challenge, rows[0].id])
+        await db.query('INSERT INTO auth_codes(digest,challenge,user_id,profile) VALUES($1,$2,$3,$4)',
+          [digestFor(code), challenge, rows[0].id, JSON.stringify({ email, provider, displayName, photoUrl })])
         return code
       })
     },
@@ -55,7 +65,7 @@ export function sessions(pool) {
       return transaction(async db => {
         const { rows } = await db.query(`DELETE FROM auth_codes c USING auth_users u
           WHERE c.user_id=u.id AND c.digest=$1 AND c.challenge=$2 AND c.expires>now()
-          RETURNING u.id,u.email`, [digestFor(code), hash(verifier)])
+          RETURNING u.id,u.email,c.profile`, [digestFor(code), hash(verifier)])
         return rows.length ? issue(db, rows[0]) : null
       })
     },
@@ -63,7 +73,7 @@ export function sessions(pool) {
     refresh(token) {
       return transaction(async db => {
         const digest = digestFor(token)
-        const { rows } = await db.query(`SELECT s.id,u.email,r.spent FROM auth_refresh r
+        const { rows } = await db.query(`SELECT s.id,u.email,s.profile,r.spent FROM auth_refresh r
           JOIN auth_sessions s ON s.id=r.session_id JOIN auth_users u ON u.id=s.user_id
           WHERE r.digest=$1 AND s.expires>now() FOR UPDATE OF s,r`, [digest])
         const current = rows[0]
@@ -79,10 +89,10 @@ export function sessions(pool) {
     },
 
     async profile(access) {
-      const { rows } = await pool.query(`SELECT u.email FROM auth_sessions s
+      const { rows } = await pool.query(`SELECT u.email,s.profile FROM auth_sessions s
         JOIN auth_users u ON u.id=s.user_id WHERE s.access_digest=$1
         AND s.access_until>now() AND s.expires>now()`, [digestFor(access)])
-      return rows[0]
+      return rows[0] && publicProfile(rows[0])
     },
 
     async logout(refresh, all) {

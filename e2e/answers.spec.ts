@@ -1,3 +1,4 @@
+import { importResume } from './brief'
 import { test, expect } from '@playwright/test'
 
 test('the overlay preserves code and safely renders mixed answer formats', async ({ page }) => {
@@ -19,6 +20,7 @@ test('the overlay preserves code and safely renders mixed answer formats', async
         metadata: { currentWindow: { label: 'main' } },
         transformCallback: () => 1,
         invoke: async (cmd: string, args: { action?: string }) => {
+          if (cmd === 'auth_restore') return 'demo@example.invalid'
           if (cmd === 'workspace_load') return { meetings: [], preferences: null }
           if (cmd === 'runtime_info') return { audioCapture: true, platform: 'windows', version: 'test' }
           if (cmd === 'model_status') return { answers: true, speech: true, running: false, progress: null }
@@ -50,8 +52,9 @@ test('the overlay preserves code and safely renders mixed answer formats', async
   await button('New meeting').click()
   for (const [label, value] of Object.entries({
     'Job role': 'Engineer', 'Job description': 'Build products', 'Required skills': 'Python',
-    'Required experience': 'Two years', 'Resume': 'Checked boundary cases in Python.',
+    'Required experience': 'Two years',
   })) await page.getByLabel(label, { exact: true }).fill(value)
+  await importResume(page, 'Checked boundary cases in Python.')
   await button('Save meeting').click()
   await button('Local AI').click()
   await button('Activate').click()

@@ -1,3 +1,4 @@
+import { importResume } from './brief'
 import { test, expect } from '@playwright/test'
 
 test('the offline encoder gates readiness, restores the saved index and grounds a paraphrase', async ({ page, baseURL }) => {
@@ -36,6 +37,7 @@ test('the offline encoder gates readiness, restores the saved index and grounds 
         metadata: { currentWindow: { label: 'main' } },
         transformCallback: () => 1,
         invoke: async (cmd: string, args: { change?: object; input?: string }) => {
+          if (cmd === 'auth_restore') return 'demo@example.invalid'
           if (cmd === 'workspace_load' || cmd === 'workspace_write') return Reflect.get(window, 'syntheticWorkspace')(cmd, args?.change)
           if (cmd === 'runtime_info') return { audioCapture: true, platform: 'windows', version: 'test' }
           if (cmd === 'audio_sources') return [source]
@@ -61,8 +63,8 @@ test('the offline encoder gates readiness, restores the saved index and grounds 
   for (const [name, value] of Object.entries({
     'Job role': 'Engineer', 'Job description': 'Develop internal tools. Improve ecommerce purchase speed.',
     'Required skills': 'SQL', 'Required experience': 'Two years',
-    Resume: 'Led workshops for designers. Reduced credit card checkout latency by caching transaction data.',
   })) await page.getByLabel(name, { exact: true }).fill(value)
+  await importResume(page, 'Led workshops for designers. Reduced credit card checkout latency by caching transaction data.')
   await button('Save meeting').click()
   await button('Local AI').click()
   await expect(button('Activate')).toBeDisabled()

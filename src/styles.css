@@ -118,8 +118,6 @@
   --launch-accent: #ea580c;
   --launch-fg: #c8c8c8;
   background: var(--launch-bg);
-  opacity: 1;
-  transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .launch-screen[data-theme="light"] {
@@ -129,61 +127,32 @@
   --launch-fg: #4a4a52;
 }
 
-.launch-screen[data-exiting="true"] {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.launch-ring {
-  animation: launch-spin 1050ms linear infinite;
-}
-
 .launch-text {
   color: var(--launch-fg);
-  opacity: 0;
-  filter: blur(4px);
-  transform: translateY(5px);
-  transition:
-    opacity 380ms cubic-bezier(0.22, 1, 0.36, 1),
-    filter 380ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.launch-text[data-mode="showing"] {
-  opacity: 1;
-  filter: blur(0px);
-  transform: translateY(0);
-}
+@media (prefers-reduced-motion: no-preference) {
+  .launch-ring {
+    transform-origin: center;
+    animation: launch-spin 900ms linear infinite;
+  }
 
-/* Instant handoff to canvas during particle erosion so text never double-renders */
-.launch-text[data-mode="dissolving"] {
-  opacity: 0;
-  filter: blur(0px);
-  transform: translateY(0);
-  transition: none;
-}
+  .launch-screen[data-exiting="true"] .launch-content {
+    animation: launch-fade 220ms ease-in-out forwards;
+  }
 
-.launch-text[data-mode="hidden"] {
-  opacity: 0;
-  filter: blur(2px);
-  transform: translateY(4px);
-  transition: none;
+  .launch-screen[data-exiting="true"] {
+    animation: launch-fade 200ms ease-in-out 160ms forwards;
+  }
 }
 
 @keyframes launch-spin {
-  to {
-    transform: rotate(360deg);
-  }
+  to { transform: rotate(360deg); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .launch-ring {
-    animation: none;
-  }
-  .launch-text {
-    transition: opacity 160ms ease;
-    transform: none;
-  }
+@keyframes launch-fade {
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
 
 :root[data-theme="light"] {
@@ -561,7 +530,7 @@
   border-color: var(--border-popover);
 }
 
-.surface-btn:active:not(:disabled) {
+:where(button, a, [role="button"]).surface-btn:active:not(:disabled) {
   transform: scale(0.982);
 }
 
@@ -770,7 +739,7 @@
     transition: none;
   }
   .primary-btn:active:not(:disabled),
-  .surface-btn:active:not(:disabled),
+  :where(button, a, [role="button"]).surface-btn:active:not(:disabled),
   .view-toggle-btn:active {
     transform: none;
   }

@@ -4,10 +4,14 @@ import { useCallback, useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useModelSetup } from '@/features/meetings/modelSetup'
 import { cn } from '@/lib/utils'
-import { message, phaseLabel, sourceName, useAudio, type Source , runOverlayPreflight } from './audio'
+import { message, phaseLabel, sourceName, useAudio, type Source, runOverlayPreflight } from './audio'
 
 export function AudioSources({ back, preflight }: { back: () => void; preflight: () => Promise<void> }) {
-  const { supported, source, phase, level, speech, error, busy, control } = useAudio()
+  const supported = useAudio(state => state.supported)
+  const phase = useAudio(state => state.phase)
+  const error = useAudio(state => state.error)
+  const busy = useAudio(state => state.busy)
+  const control = useAudio(state => state.control)
   const [available, setAvailable] = useState<Source[]>([])
   const [selected, setSelected] = useState<Source>()
   const [consent, setConsent] = useState(false)
@@ -275,46 +279,7 @@ export function AudioSources({ back, preflight }: { back: () => void; preflight:
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="rounded-[6px] border border-[var(--border-card)] bg-card p-4 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 size={15} className={phase === 'live' ? 'text-emerald-500' : 'text-muted-foreground'} />
-                  <span className="font-medium">
-                    {source ? sourceName(source) : 'Meeting audio'}
-                  </span>
-                  {source && (
-                    <span className="rounded-md border bg-card px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
-                      Process {source.pid}
-                    </span>
-                  )}
-                </div>
-                <span className="font-mono text-xs text-muted-foreground">
-                  {phase === 'live' ? `${level}% level` : phaseLabel[phase]}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-24 gap-1" aria-hidden="true">
-                {Array.from({ length: 24 }, (_, index) => {
-                  const threshold = ((index + 1) / 24) * 100
-                  const active = level >= threshold
-                  return (
-                    <span
-                      key={index}
-                      className={cn(
-                        'h-2.5 rounded-xs transition-colors duration-100',
-                        active ? 'bg-emerald-500' : 'bg-secondary',
-                      )}
-                    />
-                  )
-                })}
-              </div>
-
-              <p className="text-xs leading-5 text-muted-foreground">
-                {phase === 'live' && (speech ? 'Transcribing in English. Activate a meeting to see questions in the overlay.' : 'Audio levels are available, but transcription is off.')}
-                {phase === 'paused' && 'Audio capture is paused. Resume to reconnect to the same app.'}
-                {phase === 'starting' && 'Connecting to the selected app…'}
-              </p>
-            </div>
+            <CaptureStatus />
 
             <div className="flex flex-wrap items-center gap-2">
               {(phase === 'paused' || phase === 'live') && (
@@ -370,6 +335,55 @@ export function AudioSources({ back, preflight }: { back: () => void; preflight:
           {testingOverlay ? <LoaderCircle className="motion-safe:animate-spin" /> : <Monitor />} Test overlay
         </Button>
       </section>
+    </div>
+  )
+}
+
+function CaptureStatus() {
+  const source = useAudio(state => state.source)
+  const phase = useAudio(state => state.phase)
+  const level = useAudio(state => state.level)
+  const speech = useAudio(state => state.speech)
+  return (
+    <div className="rounded-[6px] border border-[var(--border-card)] bg-card p-4 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <div className="flex items-center gap-2">
+          <CheckCircle2 size={15} className={phase === 'live' ? 'text-emerald-500' : 'text-muted-foreground'} />
+          <span className="font-medium">
+            {source ? sourceName(source) : 'Meeting audio'}
+          </span>
+          {source && (
+            <span className="rounded-md border bg-card px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
+              Process {source.pid}
+            </span>
+          )}
+        </div>
+        <span className="min-w-[10ch] text-right font-mono text-xs text-muted-foreground">
+          {phase === 'live' ? `${level}% level` : phaseLabel[phase]}
+        </span>
+      </div>
+
+      <div className="grid grid-cols-24 gap-1" aria-hidden="true">
+        {Array.from({ length: 24 }, (_, index) => {
+          const threshold = ((index + 1) / 24) * 100
+          const active = level >= threshold
+          return (
+            <span
+              key={index}
+              className={cn(
+                'h-2.5 rounded-xs transition-colors duration-100',
+                active ? 'bg-emerald-500' : 'bg-secondary',
+              )}
+            />
+          )
+        })}
+      </div>
+
+      <p className="text-xs leading-5 text-muted-foreground">
+        {phase === 'live' && (speech ? 'Transcribing in English. Activate a meeting to see questions in the overlay.' : 'Audio levels are available, but transcription is off.')}
+        {phase === 'paused' && 'Audio capture is paused. Resume to reconnect to the same app.'}
+        {phase === 'starting' && 'Connecting to the selected app…'}
+      </p>
     </div>
   )
 }

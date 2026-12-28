@@ -4,7 +4,11 @@ import { cn } from '@/lib/utils'
 import { phaseLabel, sourceName, useAudio } from './audio'
 
 export function CaptureControls({ compact = false }: { compact?: boolean }) {
-  const { source, phase, busy, level, error, control } = useAudio()
+  const source = useAudio(state => state.source)
+  const phase = useAudio(state => state.phase)
+  const busy = useAudio(state => state.busy)
+  const error = useAudio(state => state.error)
+  const control = useAudio(state => state.control)
   if (phase === 'idle') return null
 
   const mic = source?.kind === 'microphone'
@@ -25,29 +29,7 @@ export function CaptureControls({ compact = false }: { compact?: boolean }) {
       <span title={error ?? undefined} role="status" className="font-medium">
         {!compact && source && sourceName(source) + ' · '}{mic && compact && 'Mic '}{phaseLabel[phase]}
       </span>
-      {phase === 'live' && (
-        <span
-          role="meter"
-          aria-label={mic ? 'Microphone level' : 'Playback level'}
-          aria-valuenow={level}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          className="mx-0.5 flex items-center gap-0.5"
-        >
-          {Array.from({ length: 8 }, (_, index) => {
-            const active = level >= (index + 1) * 12
-            return (
-              <span
-                key={index}
-                className={cn(
-                  'block h-2.5 w-1 rounded-xs transition-colors duration-100',
-                  active ? 'bg-emerald-500' : 'bg-current/15',
-                )}
-              />
-            )
-          })}
-        </span>
-      )}
+      {phase === 'live' && <CaptureMeter mic={mic} />}
       {(phase === 'live' || paused) && (
         <Tooltip label={label} side="bottom">
           <button
@@ -75,5 +57,32 @@ export function CaptureControls({ compact = false }: { compact?: boolean }) {
         </button>
       </Tooltip>
     </div>
+  )
+}
+
+function CaptureMeter({ mic }: { mic: boolean }) {
+  const level = useAudio(state => state.level)
+  return (
+    <span
+      role="meter"
+      aria-label={mic ? 'Microphone level' : 'Playback level'}
+      aria-valuenow={level}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      className="mx-0.5 flex items-center gap-0.5"
+    >
+      {Array.from({ length: 8 }, (_, index) => {
+        const active = level >= (index + 1) * 12
+        return (
+          <span
+            key={index}
+            className={cn(
+              'block h-2.5 w-1 rounded-xs transition-colors duration-100',
+              active ? 'bg-emerald-500' : 'bg-current/15',
+            )}
+          />
+        )
+      })}
+    </span>
   )
 }

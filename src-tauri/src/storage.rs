@@ -301,6 +301,9 @@ impl Database {
     ) -> Result<T> {
         let mut slot = self.0.lock().map_err(|_| ERROR)?;
         if slot.is_none() {
+            if crate::onboarding::required() {
+                return Err("setup_required".into());
+            }
             let dir = app.path().app_local_data_dir()?;
             std::fs::create_dir_all(&dir)?;
             *slot = Some(open(&dir.join("workspace.sqlite3"))?);
@@ -313,7 +316,9 @@ impl Database {
 pub async fn workspace_load(
     app: tauri::AppHandle,
     state: State<'_, Database>,
+    auth: State<'_, crate::auth::Auth>,
 ) -> std::result::Result<Workspace, &'static str> {
+    auth.require_session().await?;
     state.run(&app, load).map_err(|_| ERROR)
 }
 
@@ -321,8 +326,10 @@ pub async fn workspace_load(
 pub async fn workspace_write(
     app: tauri::AppHandle,
     state: State<'_, Database>,
+    auth: State<'_, crate::auth::Auth>,
     change: Change,
 ) -> std::result::Result<(), &'static str> {
+    auth.require_session().await?;
     state.run(&app, |db| write(db, change)).map_err(|_| ERROR)
 }
 

@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test'
 
+test.use({ userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', reducedMotion: 'reduce' })
+
 type WindowMock = {
   ready: () => boolean
   pending: () => number
@@ -18,6 +20,7 @@ test('window controls remain usable when a native action rejects', async ({ page
   page.on('pageerror', error => errors.push(error.message))
 
   await page.exposeFunction('mockWindowInvoke', (command: string) => {
+    if (command === 'auth_restore') return 'demo@example.invalid'
     if (command === 'workspace_load') return { meetings: [], preferences: null }
     if (command === 'plugin:window|is_maximized') return false
     if ([...commands.values()].includes(command)) {
@@ -39,6 +42,25 @@ test('window controls remain usable when a native action rejects', async ({ page
     })
   })
   await page.goto('/')
+  await expect(page.locator('.launch-screen')).toHaveCount(0)
+  const minimize = page.getByRole('button', { name: 'Minimize window' })
+  const maximize = page.getByRole('button', { name: 'Maximize window' })
+  const close = page.getByRole('button', { name: 'Close window' })
+  await expect(minimize).toHaveText('\uE921')
+  await expect(maximize).toHaveText('\uE922')
+  await expect(close).toHaveText('\uE8BB')
+  await expect(close).toHaveCSS('width', '46px')
+  await expect(close).toHaveCSS('font-family', /Segoe Fluent Icons/)
+  await close.hover()
+  await expect(close).toHaveCSS('background-color', 'rgb(196, 43, 28)')
+  await expect(close).toHaveCSS('color', 'rgb(255, 255, 255)')
+  await page.mouse.move(400, 200)
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+  await expect(minimize).toHaveCSS('color', 'rgba(255, 255, 255, 0.5)')
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await expect(minimize).toHaveCSS('color', 'rgb(255, 255, 255)')
+  await page.getByRole('button', { name: 'Switch to light theme' }).click()
+  await expect(maximize).toHaveCSS('color', 'rgb(26, 26, 26)')
   for (const [name, command] of commands) {
     const button = page.getByRole('button', { name, exact: true })
     await button.click()
@@ -63,6 +85,7 @@ test('maximize control ignores superseded isMaximized responses', async ({ page 
           return id
         },
         invoke: async (command: string, args?: { event?: string; handler?: number }) => {
+          if (command === 'auth_restore') return 'demo@example.invalid'
           if (command === 'workspace_load') return { meetings: [], preferences: null }
           if (command === 'plugin:event|listen') {
             if (args?.event === 'tauri://resize' && args.handler) resize = callbacks.get(args.handler)
@@ -96,6 +119,7 @@ test('maximize control ignores superseded isMaximized responses', async ({ page 
 
   await page.evaluate(index => (Reflect.get(window, 'windowMock') as WindowMock).resolve(index, true), initial + 1)
   await expect(page.getByRole('button', { name: 'Restore window', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Restore window' })).toHaveText('\uE923')
 
   await page.evaluate(index => (Reflect.get(window, 'windowMock') as WindowMock).resolve(index, false), initial)
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))

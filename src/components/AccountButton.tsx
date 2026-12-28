@@ -1,58 +1,96 @@
-import { CircleUserRound, LoaderCircle, LogIn, X } from 'lucide-react'
-import { useRef } from 'react'
-import { accountAction, cancelLogin, useAccount } from '@/lib/account'
+import * as Dialog from '@radix-ui/react-dialog'
+import { ChevronsUpDown, LoaderCircle, LogOut, MessageSquareText, Sparkles, UserRound } from 'lucide-react'
+import { useCallback, useRef, useState } from 'react'
+import { accountAction, useAccount } from '@/lib/account'
 import { cn } from '@/lib/utils'
+import { AccountProfile, ThemeSwitch, type ThemeProps } from './AccountProfile'
 import { Tooltip } from './ui/tooltip'
 
-export function AccountButton({ open }: { open: boolean }) {
-  const { email, retry, pending, message } = useAccount()
-  const dialog = useRef<HTMLDialogElement>(null)
-  const waiting = pending === 'login'
-  const loggingOut = pending === 'logout'
-  const restoring = pending === 'restore'
-  const label = waiting ? 'Cancel login'
-    : email || (retry ? 'Retry sign-in' : 'Log in')
-  const busy = loggingOut || restoring || waiting
-  const Icon = busy ? LoaderCircle : email ? CircleUserRound : LogIn
-  function click() {
-    if (waiting) cancelLogin()
-    else if (email || retry) dialog.current?.showModal()
-    else void accountAction('login')
-  }
+type Props = ThemeProps & {
+  open: boolean
+  onSettings: () => void
+  onFeedback: () => void
+  onWhatsNew: () => void
+}
 
-  return <>
-    {(message || waiting) && <p role="status" className={cn('text-center text-xs text-muted-foreground', !open && 'sr-only')}>
-      {message || 'Finish signing in in your browser.'}
-    </p>}
-    <Tooltip label={message || label} side="right" disabled={open} fullWidth>
-      <button type="button" onClick={click} aria-label={waiting ? 'Cancel login' : loggingOut ? 'Signing out' : restoring ? 'Restoring session' : label}
-        aria-busy={busy}
-        disabled={pending !== null && !waiting}
-        className={cn(
-          'surface-btn flex h-8 items-center justify-center gap-1.5 overflow-hidden rounded-[7px] text-[12px] font-medium text-foreground',
-          open ? 'w-full px-3' : 'w-8',
-        )}>
-        <Icon size={14} aria-hidden="true" className={cn('shrink-0', busy && 'motion-safe:animate-spin')} />
-        {open && <span className="truncate whitespace-nowrap">{label}</span>}
-      </button>
-    </Tooltip>
-    <dialog ref={dialog} aria-label="Sidenote account"
-      className="modal-surface m-auto w-80 overflow-hidden rounded-[12px] p-0 text-sm text-foreground backdrop:bg-black/55">
-      <form method="dialog" className="flex flex-col">
-        <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3 text-[13px] font-medium">
-          <span>Sidenote account</span>
-          <button aria-label="Close" className="grid size-6 place-items-center rounded-[6px] text-muted-foreground hover:bg-[var(--bg-hover)] hover:text-foreground"><X size={14}/></button>
-        </div>
-        <div className="space-y-1.5 px-4 py-3.5">
-          <p className="break-all text-[12.5px] font-medium text-foreground">{email || 'Session unavailable'}</p>
-          <p className="text-[11.5px] leading-4 text-muted-foreground">Signing out leaves this computer’s local workspace in place.</p>
-        </div>
-        <div className="grid gap-1.5 border-t border-[var(--border-subtle)] p-3">
-          {retry && <button aria-busy={restoring} disabled={pending !== null} className="surface-btn inline-flex h-8 items-center justify-center gap-1.5 rounded-[7px] px-3 text-[12px] font-medium text-foreground" onClick={() => void accountAction('restore')}>{restoring && <LoaderCircle size={13} className="shrink-0 motion-safe:animate-spin" />}Retry connection</button>}
-          <button aria-busy={loggingOut} disabled={pending !== null} className="surface-btn inline-flex h-8 items-center justify-center gap-1.5 rounded-[7px] px-3 text-[12px] font-medium text-[var(--destructive)]" onClick={() => void accountAction('logout')}>{loggingOut && <LoaderCircle size={13} className="shrink-0 motion-safe:animate-spin" />}Sign out</button>
-          <button aria-busy={loggingOut} disabled={pending !== null} className="surface-btn inline-flex h-8 items-center justify-center gap-1.5 rounded-[7px] px-3 text-[12px] font-medium text-[var(--destructive)]" onClick={() => void accountAction('logout', true)}>{loggingOut && <LoaderCircle size={13} className="shrink-0 motion-safe:animate-spin" />}Sign out on all devices</button>
-        </div>
-      </form>
-    </dialog>
-  </>
+const row = 'flex h-8 w-full items-center gap-2 rounded-[6px] px-2 text-left text-[13px] font-medium tracking-[-0.015em] transition-colors hover:bg-[var(--bg-hover)] focus-visible:bg-[var(--bg-hover)] disabled:opacity-60'
+
+export function AccountButton({ open, theme, onToggleTheme, onSettings, onFeedback, onWhatsNew }: Props) {
+  const { email, pending, message } = useAccount()
+  const [visible, setVisible] = useState(false)
+  const anchor = useRef<HTMLButtonElement>(null)
+
+  // The portal can mount after the trigger opens. Position the actual panel before paint.
+  const attachPanel = useCallback((panel: HTMLDivElement | null) => {
+    const button = anchor.current
+    if (!panel || !button) return
+    const position = () => {
+      const rect = button.getBoundingClientRect()
+      const { offsetWidth, offsetHeight } = panel
+      const left = rect.right + 14
+      panel.style.left = Math.min(left, innerWidth - offsetWidth - 8) + 'px'
+      panel.style.top = Math.max(8, Math.min(rect.bottom - offsetHeight, innerHeight - offsetHeight - 8)) + 'px'
+    }
+    position()
+    const observer = new ResizeObserver(position)
+    observer.observe(button)
+    observer.observe(panel)
+    window.addEventListener('resize', position)
+    window.addEventListener('scroll', position, true)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', position)
+      window.removeEventListener('scroll', position, true)
+    }
+  }, [])
+
+  const label = email || 'Account'
+
+  return (
+    <Dialog.Root modal={false} open={visible} onOpenChange={setVisible}>
+      <Tooltip label={label} side="right" disabled={open || visible} fullWidth>
+        <Dialog.Trigger asChild>
+          <button ref={anchor} type="button" aria-label={label}
+            className={cn(
+              'flex items-center justify-between gap-2 rounded-[9px] transition-colors hover:bg-[var(--bg-hover)] data-[state=open]:bg-secondary',
+              open ? 'w-full px-1.5 py-2' : 'size-8 justify-center data-[state=open]:ring-1 data-[state=open]:ring-foreground',
+            )}>
+            <AccountProfile compact avatarOnly={!open} />
+            {open && <ChevronsUpDown size={14} className="shrink-0 text-muted-foreground" />}
+          </button>
+        </Dialog.Trigger>
+      </Tooltip>
+      <Dialog.Portal>
+        <Dialog.Content ref={attachPanel} aria-describedby={undefined}
+          style={{ transformOrigin: 'bottom left' }}
+          className="popover-surface fixed z-50 w-[min(268px,calc(100vw-16px))] rounded-[14px] p-[3px] text-foreground">
+          <Dialog.Title className="sr-only">Sidenote account</Dialog.Title>
+          <div className="max-h-[calc(100dvh-26px)] divide-y divide-[var(--border-strong)] overflow-y-auto rounded-[11px] border border-[var(--border-subtle)] bg-[var(--bg-sidebar)] px-1.5">
+            <div className="px-2 py-3"><AccountProfile /></div>
+            <div className="py-1">
+              {([
+                [UserRound, 'Account settings', onSettings],
+                [MessageSquareText, 'Feedback', onFeedback],
+                [Sparkles, 'What’s new', onWhatsNew],
+              ] as const).map(([Icon, label, action]) =>
+                <button type="button" key={label} className={row} onClick={() => { setVisible(false); action() }}>
+                  <Icon size={15} className="text-muted-foreground" />{label}
+                </button>)}
+            </div>
+            <div className="flex items-center justify-between px-2 py-2 text-[12px] font-medium">
+              Theme <ThemeSwitch theme={theme} onToggleTheme={onToggleTheme} />
+            </div>
+            {email && <div className="py-1">
+              {message && <p role="status" className="px-2 py-1 text-xs text-muted-foreground">{message}</p>}
+              <button type="button" className={cn(row, 'text-[var(--destructive)]')} disabled={pending !== null}
+                aria-busy={pending === 'logout'} onClick={() => void accountAction('logout')}>
+                {pending === 'logout' ? <LoaderCircle size={15} className="motion-safe:animate-spin" /> : <LogOut size={15} />}
+                Sign out
+              </button>
+            </div>}
+          </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  )
 }

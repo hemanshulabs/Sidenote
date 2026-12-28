@@ -43,6 +43,12 @@ jobs:
           "version=$version" >> $env:GITHUB_OUTPUT
           if ($env:GITHUB_REF_TYPE -eq 'tag') {
             if ($env:GITHUB_REF_NAME -cne "v$version") { throw 'Tag must match app version' }
+            $origin = $env:SIDENOTE_AUTH_ORIGIN
+            if ($origin -cnotmatch '^https://[a-z0-9.-]+(:[0-9]{1,5})?$' -or
+                ![Uri]::IsWellFormedUriString($origin, [UriKind]::Absolute) -or
+                ([Uri]$origin).GetLeftPart([UriPartial]::Authority) -cne $origin) {
+              throw 'Set SIDENOTE_AUTH_ORIGIN to the canonical HTTPS sign-in origin before releasing'
+            }
             git merge-base --is-ancestor HEAD origin/main
             if ($LASTEXITCODE) { throw 'Release must be on main' }
             if ($version -notmatch '-') {
@@ -173,22 +179,20 @@ jobs:
           cat > "$RUNNER_TEMP/notes.md" <<'NOTES'
           **What's new**
 
-          - Redesigned desktop workspace with beveled controls, a sliding Grid/List toggle, list thumbnails, matte tooltips, smoother view transitions, and maximized startup on Windows.
-          - New tab quick launcher (`Ctrl+N` / `Ctrl+F`) to start a meeting, browse all meetings, or jump straight into search.
-          - Redesigned Meeting brief panel with a collapsible layout, matched skill pills, custom job description toggle, and searchable resume excerpts.
-          - Built-in feedback dialog with a category selector, privacy check, and delivery receipt states (`Bug` routes to GitHub Issues; `Idea` and `Other` route to Discussions through the feedback Worker).
-          - First-run and post-update release tour carousel with no fixed slide limit, live update checks inside What's new, and direct changelog links.
-          - Updated Sidenote website with multi-OS download tabs and live release checks.
-          - A focused live overlay with capture, hide/show, and End controls; question and answer editing and appearance controls are no longer inside the overlay. Its size adapts to the available display area and its hidden state collapses to a compact bar.
-          - An updated Preferences preview that reflects the selected overlay appearance and answer layout before a session.
+          - **Sign-in is now required.** Open Sidenote and choose Google or GitHub in your browser. First sign-in creates your account. You return to the app automatically.
+          - New Windows workspaces guide you through system checks, local model installation and consent. Existing workspaces skip setup. macOS and Linux include an introduction to meeting preparation.
+          - Open your sidebar profile to manage your account, change the theme, send feedback, review What's new or sign out. Account settings includes sign-out on all devices.
+          - Updated Windows window controls, smoother startup and a more stable account menu, sidebar search and audio meter.
 
           __UPGRADE__
+
+          You need an internet connection for sign-in and session renewal. Windows meeting briefs remain local to the Windows user account. Switching sign-in providers does not move or separate those briefs. Use separate Windows accounts on shared computers.
 
           Sidenote for Windows x64 prepares interview sessions from a resume and job details. It transcribes selected application audio in English and suggests answers in a customizable overlay.
 
           **Installation**
 
-          Download the setup executable and matching SHA-256 file below. The installer is unsigned, so Windows may show an unknown publisher or SmartScreen warning. Compare the installer SHA-256 hash with the attached checksum before running it. Do not install if they differ. Setup downloads approximately 570 MB of local speech and answer models plus runtime files in the background.
+          Download the setup executable and matching SHA-256 file below. The installer is unsigned, so Windows may show an unknown publisher or SmartScreen warning. Compare the installer SHA-256 hash with the attached checksum before running it. Do not install if they differ. On first launch, select Install models to download approximately 570 MB of local speech and answer models plus runtime files.
 
           **Before a session**
 

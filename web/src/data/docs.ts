@@ -27,20 +27,20 @@ export const docArticles: DocArticle[] = [
     category: 'Setup',
     readTime: '3 min read',
     appliesTo: 'Windows 11 x64',
-    updatedLabel: 'v0.5.1 docs',
+    updatedLabel: 'v0.6.0 docs',
     image: '/notes-1.png',
     title: 'How local models install and stay offline',
     summary:
       'Sidenote downloads pinned Whisper.cpp, Silero VAD, and Qwen 2.5 0.5B packages once (~570 MB) and runs inference on your device.',
     lead:
-      'On Windows, Sidenote runs speech recognition, question detection, and optional answer drafting locally by default. No account or API key is required for the offline workflow, and audio never leaves your machine.',
+      'On Windows, speech recognition, question detection and local answer drafting run on your device. Sidenote v0.6.0 requires a connection for desktop sign-in and session renewal. Local models need no API key.',
     sourceLabel: 'View README quick start',
     sourceUrl: `${repoUrl}#quick-start-users`,
     sections: [
       {
         heading: 'First-launch system check',
         paragraphs: [
-          'A fresh Windows workspace opens a compact check that inspects processor configuration, installed memory, and writable model storage. Closing setup leaves the workspace unopened.',
+          'Select Log in and choose Google or GitHub in your browser. Sidenote opens automatically after approval. A fresh Windows workspace checks the processor, memory and available model storage.',
           'Select Install models to begin downloading the pinned speech and answer packages (~570 MB total) from GitHub and Hugging Face. Existing workspaces bypass first-launch setup and can retry missing packages inside the app.',
         ],
         bullets: [
@@ -57,9 +57,9 @@ export const docArticles: DocArticle[] = [
         ],
       },
       {
-        heading: 'Use without local AI',
+        heading: 'Existing workspaces',
         paragraphs: [
-          'You can prepare meetings while model downloads continue in the background. When Local AI is unchecked or still installing, Sidenote falls back to brief-only resume matching using your uploaded TXT or PDF file.',
+          'Existing Windows workspaces skip initial setup. If local answer models are unavailable, selecting Local AI uses your meeting brief and imported resume until the models are ready.',
         ],
       },
     ],

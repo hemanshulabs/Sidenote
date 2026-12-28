@@ -27,6 +27,7 @@ test('simulated desktop capture requires consent, shows levels and stops on over
             }
             document.documentElement.dataset.shortcuts = String(shortcuts.size)
           }
+          if (cmd === 'auth_restore') return 'demo@example.invalid'
           if (cmd === 'workspace_load') return { meetings: [], preferences: null }
           if (cmd === 'model_status') return { answers: true, speech: true, running: false, progress: null }
           if (cmd === 'generate_answer') {
@@ -77,8 +78,11 @@ test('simulated desktop capture requires consent, shows levels and stops on over
   await button('New meeting').click()
   for (const [label, value] of Object.entries({
     'Job role': 'Engineer', 'Job description': 'Build products', 'Required skills': 'SQL',
-    'Required experience': 'Two years', 'Resume': 'Built SQL reports.',
+    'Required experience': 'Two years',
   })) await page.getByLabel(label, { exact: true }).fill(value)
+  await page.getByLabel('Import resume').setInputFiles({
+    name: 'example.txt', mimeType: 'text/plain', buffer: Buffer.from('Built SQL reports.'),
+  })
   await button('Save meeting').click()
   await expect(button('Local AI')).toHaveAttribute('aria-pressed', 'false')
   await expect(button('Cloud AI')).toHaveAttribute('aria-pressed', 'false')

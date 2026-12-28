@@ -29,7 +29,10 @@ function TestTitle() {
 }
 
 export function ShareCheck({ close }: { close: () => void }) {
-  const { phase, supported, busy, control } = useAudio()
+  const phase = useAudio(state => state.phase)
+  const supported = useAudio(state => state.supported)
+  const busy = useAudio(state => state.busy)
+  const control = useAudio(state => state.control)
   const { status, starting } = useModelSetup()
   const { slots } = useSlots()
   const meetings = useMeetings(state => state.meetings)

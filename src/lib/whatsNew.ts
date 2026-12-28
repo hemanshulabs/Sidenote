@@ -9,52 +9,31 @@ export type ReleaseHighlight = {
 
 export const RELEASE_HIGHLIGHTS: ReleaseHighlight[] = [
   {
+    id: 'signin',
+    title: 'Sign in with Google or GitHub',
+    summary: 'Your browser brings you back to Sidenote',
+    description:
+      'Sign-in is now required to open the desktop workspace. Choose Google or GitHub in your browser. After approval, Sidenote opens automatically without a code to copy.',
+  },
+  {
+    id: 'setup',
+    title: 'Guided first launch',
+    summary: 'Windows checks your device before installation',
+    description:
+      'New Windows workspaces guide you through system checks, local model installation and consent. Existing workspaces skip setup. On macOS and Linux, a short introduction covers meeting preparation.',
+  },
+  {
+    id: 'account',
+    title: 'Your account in the sidebar',
+    summary: 'Account settings, feedback and sign-out',
+    description:
+      'Select your profile photo to change the theme, send feedback or sign out. Account settings lets you sign out on all devices. On Windows, local briefs stay with your Windows user account.',
+  },
+  {
     id: 'workspace',
-    title: 'Redesigned workspace',
-    summary: 'Crisp layout, smooth motion & maximized start',
+    title: 'Smoother workspace controls',
+    summary: 'Search, navigation and window controls',
     description:
-      'A calmer desktop shell with beveled buttons, a sliding Grid/List toggle, list thumbnails, matte tooltips, smoother view transitions, and maximized startup on Windows.',
-  },
-  {
-    id: 'new-tab',
-    title: 'New tab launcher',
-    summary: 'Quick search, recent meetings & shortcuts',
-    description:
-      'Open a new tab to start a meeting with Ctrl+N, browse all meetings, or jump straight into search with Ctrl+F without losing your place.',
-  },
-  {
-    id: 'meeting-brief',
-    title: 'Meeting brief & resume search',
-    summary: 'Collapsible brief, skill pills & excerpts',
-    description:
-      'Review matched skills at a glance, toggle a custom job description, and search imported resume excerpts inside the redesigned Meeting brief panel.',
-  },
-  {
-    id: 'feedback',
-    title: 'Feedback & smart routing',
-    summary: 'Bugs to Issues · Ideas & notes to Discussions',
-    description:
-      'Send reports right from the sidebar with a category selector, privacy checkbox, delivery receipt states, and automatic routing to GitHub Issues or Discussions.',
-  },
-  {
-    id: 'updates',
-    title: 'Release tour & live updates',
-    summary: 'First-run highlights & live update status',
-    description:
-      'Review every new feature after an install or update with this release tour, live update checks inside What’s new, and direct links to the full changelog.',
-  },
-  {
-    id: 'focused-overlay',
-    title: 'A focused, adaptable overlay',
-    summary: 'Compact controls & smarter window sizing',
-    description:
-      'Keep the reading view focused on capture, hide/show, and End. Question and answer editing and appearance controls are no longer inside the live overlay. It now fits the display area and collapses to a compact bar when hidden.',
-  },
-  {
-    id: 'overlay-preview',
-    title: 'Preview overlay preferences',
-    summary: 'See your reading style before a session',
-    description:
-      'The Preferences preview now reflects your selected font, colors, width, spacing, and answer layout so you can review the overlay before starting.',
+      'Use Ctrl+B to expand or collapse the sidebar and Ctrl+F to search when it is open. The account menu stays anchored to your profile, and Windows controls now show when you can restore a maximized window.',
   },
 ]

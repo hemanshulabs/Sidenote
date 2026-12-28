@@ -3,21 +3,27 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
-  CircleDot,
+  Download,
+  Globe,
+  Monitor,
   FileText,
   LayoutGrid,
   List,
   MessageSquare,
   Plus,
-  Search,
+  ShieldCheck,
+  Sparkles,
+  UserRound,
+  type LucideIcon,
   X,
 } from 'lucide-react'
 import { useState } from 'react'
 import { BrandMark } from './BrandMark'
 import { RELEASE_HIGHLIGHTS, type ReleaseHighlight } from '@/lib/whatsNew'
+import { openReleaseNotes } from '@/lib/releaseNotes'
 import { Button } from './ui/button'
 
-function SlideVisual({ slide, version }: { slide: ReleaseHighlight; version: string }) {
+function SlideVisual({ slide }: { slide: ReleaseHighlight }) {
   if (slide.id === 'workspace') {
     return (
       <div className="pointer-events-none flex h-[126px] w-full max-w-[392px] flex-col justify-between rounded-[8px] border border-[var(--border-strong)] bg-card p-3.5 select-none">
@@ -56,131 +62,20 @@ function SlideVisual({ slide, version }: { slide: ReleaseHighlight; version: str
     )
   }
 
-  if (slide.id === 'new-tab') {
-    return (
-      <div className="pointer-events-none flex h-[126px] w-full max-w-[392px] flex-col justify-between rounded-[8px] border border-[var(--border-strong)] bg-card p-3.5 select-none">
-        <div className="grid grid-cols-2 gap-2">
-          <span className="primary-btn inline-flex h-7 items-center justify-center gap-1.5 rounded-[6px] px-2.5 text-[11px] font-medium">
-            <span>New meeting</span>
-            <span className="text-[10px] font-normal opacity-60">Ctrl+N</span>
-          </span>
-          <span className="surface-btn inline-flex h-7 items-center justify-center rounded-[6px] px-2.5 text-[11px] font-medium text-foreground">
-            Browse all
-          </span>
-        </div>
-        <div className="flex h-7 items-center gap-2 rounded-[6px] border border-[var(--accent-toggle)] bg-workspace px-2.5 text-[11px] text-muted-foreground">
-          <Search size={11} className="shrink-0" />
-          <span className="min-w-0 flex-1 truncate">Search meetings</span>
-          <kbd className="font-sans text-[10px] opacity-75">Ctrl+F</kbd>
-        </div>
-        <div className="flex items-center gap-2.5 rounded-[5px] px-1">
-          <span className="grid h-6 w-10 shrink-0 place-items-center rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-thumb-list)] text-[10px] font-semibold tracking-[0.04em] text-foreground/80">
-            BE
-          </span>
-          <span className="min-w-0 flex-1 truncate text-[11px] font-medium text-foreground">Backend engineer</span>
-          <span className="text-[10.5px] text-muted-foreground">Ready</span>
-        </div>
-      </div>
-    )
-  }
-
-  if (slide.id === 'meeting-brief') {
-    return (
-      <div className="pointer-events-none flex h-[126px] w-full max-w-[392px] flex-col justify-between overflow-hidden rounded-[8px] border border-[var(--border-strong)] bg-card select-none">
-        <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-3.5 py-2">
-          <span className="flex items-center gap-1.5 text-[11.5px] font-medium text-foreground">
-            <FileText size={12} className="text-muted-foreground" />
-            Meeting brief
-          </span>
-          <span className="text-[10.5px] font-medium tabular-nums text-muted-foreground">
-            2/3 skills
-          </span>
-        </div>
-        <div className="flex flex-1 flex-col justify-between px-3.5 py-2.5">
-          <div className="flex items-center gap-1.5">
-            {['Python', 'SQL'].map(skill => (
-              <span
-                key={skill}
-                className="inline-flex items-center gap-1.5 text-[10.5px] font-medium text-foreground"
-              >
-                <span className="size-[5px] rounded-[2px] bg-[var(--ready)]" />
-                {skill}
-              </span>
-            ))}
-            <span className="text-[10.5px] text-muted-foreground">· Not listed: K8s</span>
-          </div>
-          <div className="flex items-center gap-2 rounded-[5px] border border-[var(--border-subtle)] bg-workspace px-2.5 py-1.5 text-[10.5px] text-muted-foreground">
-            <Search size={11} className="shrink-0" />
-            <span className="truncate">Search this resume for excerpts…</span>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
-  if (slide.id === 'feedback') {
-    return (
-      <div className="pointer-events-none flex h-[126px] w-full max-w-[392px] flex-col justify-between rounded-[8px] border border-[var(--border-strong)] bg-card p-3.5 select-none">
-        <div className="grid grid-cols-2 gap-2">
-          <div className="flex items-center gap-2 rounded-[6px] border border-[var(--accent-toggle)] bg-workspace px-2.5 py-2">
-            <CircleDot size={13} className="shrink-0 text-[var(--accent-toggle)]" />
-            <div className="min-w-0">
-              <p className="truncate text-[11px] font-medium text-foreground">Bug report</p>
-              <p className="truncate text-[10px] text-muted-foreground">GitHub Issue</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 rounded-[6px] border border-[var(--border-subtle)] bg-workspace px-2.5 py-2">
-            <MessageSquare size={13} className="shrink-0 text-muted-foreground" />
-            <div className="min-w-0">
-              <p className="truncate text-[11px] font-medium text-foreground">Idea / Other</p>
-              <p className="truncate text-[10px] text-muted-foreground">Discussions</p>
-            </div>
-          </div>
-        </div>
-        <div className="flex items-center justify-between gap-2 rounded-[6px] border border-[var(--border-subtle)] bg-workspace px-2.5 py-2">
-          <span className="inline-flex items-center gap-1.5 text-[11px] text-foreground">
-            <span className="grid size-4 place-items-center rounded-full bg-[var(--ready)]/15 text-[var(--ready)]">
-              <Check size={10} strokeWidth={2.4} />
-            </span>
-            Sent successfully
-          </span>
-          <span className="text-[10.5px] text-muted-foreground">Direct receipt link</span>
-        </div>
-      </div>
-    )
-  }
-
-  if (slide.id === 'updates') {
-    return (
-      <div className="pointer-events-none flex h-[126px] w-full max-w-[392px] flex-col justify-between rounded-[8px] border border-[var(--border-strong)] bg-card p-4 select-none">
-        <div className="flex items-center gap-3">
-          <BrandMark size={30} />
-          <div className="min-w-0 flex-1">
-            <p className="text-[12.5px] font-medium leading-4 text-foreground tabular-nums">Sidenote v{version}</p>
-            <p className="mt-1 text-[11px] leading-4 text-muted-foreground">Signed release · Manual restart</p>
-          </div>
-        </div>
-        <div className="flex items-center justify-end gap-2 border-t border-[var(--border-subtle)] pt-3">
-          <span className="surface-btn inline-flex h-[26px] items-center rounded-[6px] px-2.5 text-[11px] font-medium text-foreground">
-            Release notes
-          </span>
-          <span className="primary-btn inline-flex h-[26px] items-center rounded-[6px] px-2.5 text-[11px] font-medium">
-            Update and restart
-          </span>
-        </div>
-      </div>
-    )
-  }
+  const rows: [LucideIcon, string][] = slide.id === 'signin'
+    ? [[Globe, 'Open your browser'], [UserRound, 'Choose Google or GitHub'], [Check, 'Return to Sidenote']]
+    : slide.id === 'setup'
+      ? [[Monitor, 'System check'], [Download, 'Install local models'], [ShieldCheck, 'Privacy and consent']]
+      : [[UserRound, 'Account settings'], [MessageSquare, 'Feedback'], [Sparkles, 'What\'s new']]
 
   return (
-    <div className="pointer-events-none flex h-[126px] w-full max-w-[392px] flex-col justify-center rounded-[8px] border border-[var(--border-strong)] bg-card p-5 select-none">
-      <div className="flex items-center gap-3">
-        <BrandMark size={26} />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[13px] font-medium leading-5 text-foreground">{slide.title}</p>
-          <p className="mt-0.5 line-clamp-2 text-[11.5px] leading-4 text-muted-foreground">{slide.summary}</p>
+    <div aria-hidden="true" className="pointer-events-none w-full max-w-[320px] divide-y divide-[var(--border-subtle)] rounded-[10px] border border-[var(--border-strong)] bg-card px-3.5 select-none">
+      {rows.map(([Icon, label]) => (
+        <div key={label} className="flex h-10 items-center gap-2.5 text-[12px] font-medium text-foreground">
+          <Icon size={14} className="text-muted-foreground" />
+          {label}
         </div>
-      </div>
+      ))}
     </div>
   )
 }
@@ -198,6 +93,7 @@ export function ReleaseCarouselModal({
 }) {
   const total = RELEASE_HIGHLIGHTS.length
   const [index, setIndex] = useState(initialIndex)
+  const [linkError, setLinkError] = useState(false)
   const [dir, setDir] = useState<'next' | 'prev'>('next')
   const [prevOpen, setPrevOpen] = useState(open)
   const [prevInitial, setPrevInitial] = useState(initialIndex)
@@ -206,6 +102,7 @@ export function ReleaseCarouselModal({
     setPrevOpen(open)
     setPrevInitial(initialIndex)
     if (open) {
+      setLinkError(false)
       setIndex(total > 0 ? Math.max(0, Math.min(total - 1, initialIndex)) : 0)
       setDir('next')
     }
@@ -249,6 +146,12 @@ export function ReleaseCarouselModal({
               </span>
             </div>
             <div className="flex items-center gap-2.5">
+              <Button variant="ghost" size="sm" onClick={() => {
+                setLinkError(false)
+                void openReleaseNotes(version).catch(() => setLinkError(true))
+              }}>
+                <FileText />Full changelog
+              </Button>
               <span className="text-[11.5px] font-medium tabular-nums text-muted-foreground">
                 {safeIndex + 1} / {total}
               </span>
@@ -266,7 +169,7 @@ export function ReleaseCarouselModal({
               key={slide.id}
               className={`flex w-full justify-center ${dir === 'next' ? 'slide-in-next' : 'slide-in-prev'}`}
             >
-              <SlideVisual slide={slide} version={version} />
+              <SlideVisual slide={slide} />
             </div>
           </div>
 
@@ -280,6 +183,7 @@ export function ReleaseCarouselModal({
             <Dialog.Description className="mt-1.5 max-w-[512px] text-[12.5px] leading-[1.6] text-muted-foreground">
               {slide.description}
             </Dialog.Description>
+            {linkError && <p role="alert" className="mt-1 text-xs text-[var(--destructive)]">Could not open the changelog.</p>}
           </div>
 
           <div className="flex items-center justify-between gap-4 border-t border-[var(--border-subtle)] px-5 py-3">

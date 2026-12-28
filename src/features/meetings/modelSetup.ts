@@ -1,5 +1,6 @@
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { create } from 'zustand'
+import { shallow } from 'zustand/vanilla/shallow'
 
 type Status = { speech: boolean; answers: boolean; running: boolean; progress: number | null }
 type Setup = { status?: Status; starting: boolean; error: boolean }
@@ -14,10 +15,12 @@ export function observeModels() {
     try {
       const status = await invoke<Status>('model_status')
       if (!active || !status) return
-      useModelSetup.setState({ status, error: false })
+      useModelSetup.setState(current =>
+        !current.error && shallow(current.status, status) ? current : { status, error: false },
+      )
       if (status.answers && status.speech) return
     } catch {
-      if (active) useModelSetup.setState({ error: true })
+      if (active && !useModelSetup.getState().error) useModelSetup.setState({ error: true })
     }
     if (active) timer = window.setTimeout(refresh, 1200)
   }

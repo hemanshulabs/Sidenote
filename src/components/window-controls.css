@@ -1,0 +1,69 @@
+[data-windows-caption] {
+  --caption-ink: #fff;
+  --caption-idle: rgb(255 255 255 / 50%);
+  --caption-hover: rgb(255 255 255 / 6%);
+  --caption-pressed: rgb(255 255 255 / 4%);
+}
+
+:root[data-theme="light"] [data-windows-caption] {
+  --caption-ink: #1a1a1a;
+  --caption-idle: rgb(0 0 0 / 45%);
+  --caption-hover: rgb(0 0 0 / 5%);
+  --caption-pressed: rgb(0 0 0 / 3%);
+}
+
+/* Keep window caption icons crisp over the dark login-bg artwork in both themes */
+@media (min-width: 840px) {
+  :root[data-theme="light"] .login-window-controls [data-windows-caption],
+  .login-window-controls [data-windows-caption] {
+    --caption-ink: rgb(255 255 255 / 92%);
+    --caption-idle: rgb(255 255 255 / 55%);
+    --caption-hover: rgb(255 255 255 / 12%);
+    --caption-pressed: rgb(255 255 255 / 18%);
+  }
+}
+
+.caption-button {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 40px;
+  color: var(--caption-ink);
+  font: 400 10px/1 "Segoe Fluent Icons", "Segoe MDL2 Assets", sans-serif;
+  cursor: default;
+  user-select: none;
+  outline-offset: -2px;
+}
+
+[data-windows-caption="inactive"] .caption-button:not(:hover) {
+  color: var(--caption-idle);
+}
+
+.caption-button:hover {
+  background-color: var(--caption-hover);
+}
+
+.caption-button:active {
+  background-color: var(--caption-pressed);
+}
+
+.caption-button:active span {
+  opacity: 0.75;
+}
+
+.caption-close:hover {
+  color: white;
+  background-color: #c42b1c;
+}
+
+.caption-close:active {
+  background-color: #b3261e;
+}
+
+@media (forced-colors: active) {
+  .caption-button:hover {
+    forced-color-adjust: none;
+    color: HighlightText;
+    background-color: Highlight;
+  }
+}

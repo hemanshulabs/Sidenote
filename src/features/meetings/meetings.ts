@@ -63,10 +63,11 @@ export async function initializeWorkspace() {
   for (const meeting of meetings) if (!meeting.vectors) void indexMeeting(meeting)
 }
 
-export const useMeetings = create<Workspace>((set) => ({
+export const useMeetings = create<Workspace>((set, get) => ({
   meetings: [],
   tab: 'today',
   selectTab: tab => {
+    if (get().tab === tab) return
     set({ tab })
     updatePreferences({ tab })
   },

@@ -1,3 +1,4 @@
+import { openPreferences } from './brief'
 import { test, expect } from '@playwright/test'
 
 test('meeting selection respects reduced motion', async ({ page }) => {
@@ -7,7 +8,7 @@ test('meeting selection respects reduced motion', async ({ page }) => {
   await past.click()
   await expect(past).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('.meeting-results')).toHaveCSS('animation-name', 'none')
-  await expect(past.locator('..').locator('span[aria-hidden]')).toHaveCSS('transition-duration', '0s')
+  await expect(page.locator('.view-toggle-thumb')).toHaveCSS('transition-duration', '0s')
 })
 
 test('home stays local and shows meeting status without practice content', async ({ page, baseURL }) => {
@@ -21,7 +22,7 @@ test('home stays local and shows meeting status without practice content', async
   const button = (name: string) => page.getByRole('button', { name })
   await expect(page.getByText('Prepare for your interview')).toBeVisible()
   await expect(page.getByText(/practice|sample answer|filter questions/i)).toHaveCount(0)
-  await expect(page.getByRole('button', { name: /scratchpad|display|settings/i })).toHaveCount(0)
+  await expect(page.getByRole('main').getByRole('button', { name: /scratchpad|display|settings/i })).toHaveCount(0)
   await expect(button('Workspace profile')).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Sponsor' })).toHaveAttribute('href', 'https://github.com/sponsors/hemanshulabs')
   await button('Past').click()
@@ -47,7 +48,7 @@ test('home stays local and shows meeting status without practice content', async
   await button('Show overlay').click()
   await expect(overlay.locator('p')).toHaveCSS('font-size', '19px')
   await button('End').click()
-  await button('Preferences').click()
+  await openPreferences(page)
   await button('Increase text size').click()
   await page.getByRole('checkbox', { name: 'Answer only' }).check()
   await page.getByRole('complementary').getByRole('button', { name: 'Audio sources' }).click()
@@ -74,7 +75,7 @@ test('about dialog is keyboard dismissible at the minimum desktop size', async (
 test('preferences share type size with the test overlay', async ({ page }) => {
   await page.goto('/')
   const button = (name: string) => page.getByRole('button', { name, exact: true })
-  await button('Preferences').click()
+  await openPreferences(page)
   await button('Increase text size').click()
   await expect(page.getByText('21 px')).toBeVisible()
   await page.reload()

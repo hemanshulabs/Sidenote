@@ -1,3 +1,4 @@
+import { importResume } from './brief'
 import { test, expect } from '@playwright/test'
 
 test('Groq requires consent, uses all saved keys in order and falls back locally', async ({ page }) => {
@@ -24,6 +25,7 @@ test('Groq requires consent, uses all saved keys in order and falls back locally
         metadata: { currentWindow: { label: 'main' } },
         transformCallback: () => 1,
         invoke: async (cmd: string, args: { action?: string; consent?: boolean; slots?: number[]; prompt?: unknown }) => {
+          if (cmd === 'auth_restore') return 'demo@example.invalid'
           if (cmd === 'workspace_load') return { meetings: [], preferences: null }
           if (cmd === 'runtime_info') return { audioCapture: true, platform: 'windows', version: 'test' }
           if (cmd === 'audio_sources') return [source]
@@ -83,8 +85,9 @@ test('Groq requires consent, uses all saved keys in order and falls back locally
   await button('New meeting').click()
   for (const [label, value] of Object.entries({
     'Job role': 'Engineer', 'Job description': 'Build products', 'Required skills': 'SQL',
-    'Required experience': 'Two years', 'Resume': 'Built SQL reports.\nLed onboarding.',
+    'Required experience': 'Two years',
   })) await page.getByLabel(label, { exact: true }).fill(value)
+  await importResume(page, 'Built SQL reports.\nLed onboarding.')
   await button('Save meeting').click()
   await expect(button('Local AI')).toHaveAttribute('aria-pressed', 'false')
   await expect(button('Cloud AI')).toHaveAttribute('aria-pressed', 'false')

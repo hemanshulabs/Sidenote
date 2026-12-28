@@ -2,7 +2,9 @@
 
 Sidenote is an open-source, local-first desktop assistant for mock interviews and permitted live interviews where everyone agrees to transcription and AI assistance is allowed. It listens only to playback from a selected meeting window, detects spoken English questions locally, matches context from your prepared resume brief, and shows short draft answers in an adjustable desktop overlay.
 
-**Current release · v0.5.1 ([Releases](https://github.com/hemanshulabs/Sidenote/releases)).** Native WASAPI audio capture, DPAPI workspace encryption, Windows Credential Manager key storage, and local Whisper.cpp/llama.cpp model setup target Windows 11 x64. Prebuilt macOS (`.dmg`) and Linux (`.deb`, `.AppImage`) installers package the desktop workspace. Live client compatibility and receiver-side screen-sharing checks remain open; see [ROADMAP.md](ROADMAP.md).
+**Desktop v0.6.0** · [Published releases](https://github.com/hemanshulabs/Sidenote/releases). Native WASAPI audio capture, DPAPI workspace encryption, Windows Credential Manager key storage, and local Whisper.cpp/llama.cpp model setup target Windows 11 x64. macOS (`.dmg`) and Linux (`.deb`, `.AppImage`) support meeting preparation. Live client compatibility and receiver-side screen-sharing checks remain open.
+
+**Upgrading from v0.5.1?** The desktop now requires Google or GitHub sign-in. Select **Log in**, approve the request in your default browser, and return to Sidenote. Your first sign-in creates an account. Local processing still works without a Cloud AI key. Startup and session renewal require access to the sign-in service.
 
 ## Why Sidenote exists
 
@@ -22,9 +24,9 @@ Download the latest installer from [Releases](https://github.com/hemanshulabs/Si
 
 - **Windows 11 x64 (`.exe` NSIS installer):** Unsigned installer, so Windows SmartScreen may show an unknown-publisher prompt. Verify the SHA-256 hash against the matching `.sha256` file from the same release before running setup:
   ```powershell
-  Get-FileHash -Algorithm SHA256 -LiteralPath ".\Sidenote_0.5.1_x64-setup.exe"
+  Get-FileHash -Algorithm SHA256 -LiteralPath ".\Sidenote_0.6.0_x64-setup.exe"
   ```
-  In the development build, a new Windows workspace opens a compact system check. Select **Install models** to download the pinned speech and answer packages (~570 MB from GitHub and Hugging Face), then review the consent step to open Sidenote. Closing setup leaves the workspace unopened. An installation already started can continue in the background. Existing workspaces bypass setup and can retry missing packages from the app. Setup never starts audio or approves cloud processing. Installs from `v0.4.0+` check GitHub for updates and upgrade in-app after confirmation.
+  In v0.6.0, sign in to open the workspace. On a new Windows installation, review the system checks and select **Install models** to download the speech and answer packages (~570 MB). Review the consent step before opening Sidenote. Existing workspaces skip setup and can retry missing packages in the app. Setup never starts audio or approves cloud processing. Installs from `v0.4.0+` check GitHub for updates and upgrade in-app after confirmation.
 - **macOS (`.dmg` Apple Silicon / Intel) & Linux (`.deb` / `.AppImage`):** Open the disk image on macOS and drag Sidenote to Applications, or install `.deb` / mark `.AppImage` executable on Linux. Native audio capture and local model setup currently require Windows.
 
 ## Privacy & safe operation
@@ -35,7 +37,7 @@ Download the latest installer from [Releases](https://github.com/hemanshulabs/Si
 
 ## Using Sidenote in a session
 
-1. Open **New meeting**, enter role details and skills, and paste resume text or import a TXT/text-based PDF (up to 5 MB, 20 pages, 50,000 characters).
+1. Open **New meeting**, enter role details and skills, and optionally import a TXT or text-based PDF resume (up to 5 MB, 20 pages, 50,000 characters).
 2. Open **Audio sources** (and launch **Open Meet** for a dedicated Chrome Meet profile if needed), review permissions, and select **Start capture** once playback audio is verified.
 3. Open a prepared meeting under **Today**, inspect the matched skill excerpts, choose **Local AI** or **Cloud AI**, and select **Activate** (or run **Test overlay** first to verify layout and shortcuts).
 4. Use `Ctrl+Shift+F8` to focus the overlay, `F9` to hide/show content, and `F10`/`F11` to scroll. Select **End** when finished to restore the main workspace, stop capture, clear transient session data, and move the meeting to **Past**.
@@ -106,6 +108,7 @@ Prerequisites: **Node.js >= 22.13.0** (`24` in CI) with `npm`, **Rust** (stable 
 
 ```powershell
 npm ci
+$env:SIDENOTE_AUTH_ORIGIN = 'https://login.example.invalid' # Replace with your configured sign-in service.
 npm run desktop
 ```
 
@@ -142,7 +145,9 @@ Sidenote's source code is licensed under the [MIT License](LICENSE). Separately 
 
 ## Desktop sign-in setup
 
-Sign-in is optional. Select **Log in** in the desktop sidebar, finish in the system browser on the same computer and return automatically. Choose Google or GitHub. Firebase creates an account on first sign-in. Use the same provider on subsequent visits. Signing out does not erase, lock, sync or separate the local workspace. Use separate OS accounts on shared computers. The website's login page requires a request initiated from the desktop.
+Sidenote checks the saved session before opening the desktop workspace. If prompted, select **Log in** and choose Google or GitHub in the browser on this computer. Firebase creates an account on first sign-in. The desktop continues automatically. If the service is unavailable at startup, reconnect and select **Retry connection**.
+
+New Windows workspaces go through system checks, model installation and privacy consent after sign-in. Existing Windows workspaces skip setup. macOS and Linux show a one-time introduction without the Windows installer. Signing out or losing a session returns to the login screen. The Windows workspace stays on the device and is shared by Sidenote accounts under the same OS user. Use separate OS accounts on shared computers.
 
 ### Host the service
 
@@ -164,6 +169,10 @@ Sign-in is optional. Select **Log in** in the desktop sidebar, finish in the sys
    - Google — Set a support email in Firebase and add `https://login.example.invalid/auth/google/callback` to the authorized redirect URIs of the Google OAuth web client connected to Firebase. Keep the existing Firebase redirect. Configure consent and publishing as needed.
    - GitHub — Register a dedicated GitHub OAuth app with the HTTPS site as its homepage and `https://login.example.invalid/auth/github/callback` as its authorization callback URL. Enter the OAuth client ID and secret directly into the GitHub provider settings in Firebase. The existing Altare repository integration is unrelated to user login. No repository permissions are requested.
 
+### Google sign-in returns `redirect_uri_mismatch`
+
+Open **Error details** on Google's page and compare the `redirect_uri` with the public `AUTH_ORIGIN` followed by `/auth/google/callback`. In the Firebase project's [Google Auth Platform clients](https://console.cloud.google.com/auth/clients), edit the **Web application** client whose ID matches the request. Add that exact callback under **Authorized redirect URIs** and save. Preserve existing Firebase callbacks. Adding a domain in Firebase or a JavaScript origin in Google does not register a redirect URI. Keep the request details private. Once the change takes effect, cancel the pending login and start a new one from Sidenote.
+
 ### Build the desktop
 
 Set the public `SIDENOTE_AUTH_ORIGIN` to exactly the same value as `AUTH_ORIGIN` **before compilation**. For GitHub builds set this as a repository Actions variable. For a local PowerShell session from the repository root use:
@@ -173,13 +182,15 @@ $env:SIDENOTE_AUTH_ORIGIN = 'https://login.example.invalid'
 npm run desktop
 ```
 
-Replace the example origin. Rebuild if it changes. Unconfigured builds keep local features available and show a configuration message on login. Only debug builds accept HTTP on 127.0.0.1. Linux requires a running Secret Service and an unlocked keyring. macOS uses Keychain and Windows uses Credential Manager.
+Replace the example origin. Rebuild if it changes. An unconfigured desktop build cannot sign in or open the workspace. Only debug builds accept HTTP on 127.0.0.1. Linux requires a running Secret Service and an unlocked keyring. macOS uses Keychain and Windows uses Credential Manager. The browser-only UI preview stays separate from desktop authentication.
 
 ### Session behavior and checks
 
 At startup, `auth_ready` means the database initialized and the server is listening. An `auth_start_failed` line includes a fixed diagnostic label. For `database_ca_missing`, `database_ca_invalid` or `database_ca_untrusted`, use the current certificate from the linked database in PG_CA_PEM. For `database_credentials`, check the app link. Never publish environment dumps or raw logs.
 
 - A five-minute browser request binds a random state and PKCE S256 challenge to a temporary loopback listener. A single-use code expires after 60 seconds. Desktop access tokens stay in Rust memory for up to 15 minutes. Refresh credentials rotate, with replay revoking that session. Sessions expire after 30 days. The database holds account IDs, a verified email or display label, timestamps, challenges and token digests. Only the Firebase UID identifies an account. Sessions created before the switch to Google and GitHub require a fresh sign-in.
-- Click the sidebar account to sign out here or on all devices. Offline local logout cannot revoke a remote session. All-device logout requires connectivity. Provider account changes do not directly revoke independent Sidenote sessions. Revoke those separately using **Sign out on all devices**. If disabling an account administratively, also revoke its Sidenote sessions.
+- Each session keeps the display name and photo URL for the Google or GitHub account used to sign in. The desktop requests the image directly from that provider’s avatar host without a referrer. The sidebar, account popover and settings use the same bundled default avatar when the photo is missing or unavailable. After updating the server and desktop, sign out and back in to populate older sessions.
+- Click your sidebar profile to open **Account settings**, **Feedback** or **What’s new**. Press `Ctrl+4` to open the account dialog directly. The Settings screen contains **Preferences** and **Shortcuts**.
+- Use **Sign out** in the profile menu to sign out here. For all devices, open **Account settings** and choose **All devices**. Offline local logout cannot revoke a remote session. All-device logout requires connectivity. Provider account changes do not directly revoke independent Sidenote sessions. If disabling an account administratively, also revoke its Sidenote sessions.
 - From the root, run `npm --prefix web run test:auth` for simulated identities and embedded PostgreSQL. After building web, `node scripts/auth-browser.test-local.mjs` exercises a local Edge redirect. After building desktop assets, `npx playwright test e2e/account.spec.ts` checks simulated IPC. Native tests cover callback validation. These checks use no live account.
 - Before release, validate Google and GitHub consent, desktop restart, revocation and the OS credential store in an authorized isolated test environment. Keep free-tier quotas and email limits under review.

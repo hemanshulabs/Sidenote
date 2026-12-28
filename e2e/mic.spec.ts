@@ -25,6 +25,7 @@ test('test microphone is opt-in, uses the answer pipeline and stops on hide and 
           source?: typeof mic; consent?: boolean; action?: string; input?: string
           prompt?: { question: string; model: string; candidateFacts: string[] }
         }) => {
+          if (cmd === 'auth_restore') return 'demo@example.invalid'
           if (cmd === 'workspace_load') return { meetings: [], preferences: null }
           if (cmd === 'model_status') return { answers: true, speech: true, running: false }
           if (cmd === 'runtime_info') return { audioCapture: true, platform: 'windows', version: 'test' }

@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
 import { create } from 'zustand'
+import { shallow } from 'zustand/vanilla/shallow'
 import { getRuntimeInfo } from '@/lib/runtime'
 
 export type Source = { kind: 'meet' | 'zoom' | 'microphone'; pid: number; stamp: string }
@@ -72,7 +73,12 @@ export function observeAudio() {
     try {
       const status = await invoke<Status>('audio_status')
       if (!disposed && id === revision) {
-        useAudio.setState({ ...status, error: status.error ? message(status.error) : null })
+        // IPC returns a new source object on each tick, even when only the meter changed.
+        useAudio.setState(current => {
+          const source = shallow(current.source, status.source) ? current.source : status.source
+          const next = { ...current, ...status, source, error: status.error ? message(status.error) : null }
+          return shallow(current, next) ? current : next
+        })
       }
     } catch {
       if (!disposed && id === revision) {

@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS auth_codes (
   user_id uuid NOT NULL REFERENCES auth_users ON DELETE CASCADE,
   expires timestamptz NOT NULL DEFAULT now() + interval '60 seconds'
 );
+ALTER TABLE auth_codes ADD COLUMN IF NOT EXISTS profile jsonb;
 
 CREATE TABLE IF NOT EXISTS auth_sessions (
   id uuid PRIMARY KEY,
@@ -19,6 +20,7 @@ CREATE TABLE IF NOT EXISTS auth_sessions (
   access_until timestamptz NOT NULL,
   expires timestamptz NOT NULL DEFAULT now() + interval '30 days'
 );
+ALTER TABLE auth_sessions ADD COLUMN IF NOT EXISTS profile jsonb;
 CREATE INDEX IF NOT EXISTS auth_sessions_user ON auth_sessions(user_id);
 
 CREATE TABLE IF NOT EXISTS auth_refresh (

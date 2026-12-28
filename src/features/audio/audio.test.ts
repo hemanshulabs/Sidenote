@@ -11,6 +11,30 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+it('keeps repeated polls silent and isolates level changes from source changes', async () => {
+  vi.useFakeTimers()
+  const live = { phase: 'live' as const, level: 12, source, error: null }
+  useAudio.setState({ ...live, supported: true })
+  vi.mocked(invoke).mockResolvedValueOnce({ audioCapture: true })
+    .mockResolvedValueOnce({ ...live, source: { ...source } })
+    .mockResolvedValueOnce({ ...live, level: 90, source: { ...source } })
+    .mockResolvedValueOnce({ ...live, source: { ...source, stamp: 'replacement' } })
+  const dispose = observeAudio()
+  try {
+    await vi.advanceTimersByTimeAsync(0)
+    const initial = useAudio.getState()
+    await vi.advanceTimersByTimeAsync(140)
+    expect(useAudio.getState()).toBe(initial)
+    await vi.advanceTimersByTimeAsync(140)
+    expect(useAudio.getState().source).toBe(source)
+    expect(useAudio.getState().level).toBe(90)
+    await vi.advanceTimersByTimeAsync(140)
+    expect(useAudio.getState().source?.stamp).toBe('replacement')
+  } finally {
+    dispose()
+  }
+})
+
 it('ignores a delayed level after stop', async () => {
   vi.useFakeTimers()
   let release!: (value: unknown) => void

@@ -1,14 +1,24 @@
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { create } from 'zustand'
 
+type Profile = {
+  email: string
+  provider?: 'google' | 'github' | null
+  displayName?: string | null
+  photoUrl?: string | null
+}
+
 type Account = {
   email: string | null
+  provider: 'google' | 'github' | null
+  displayName: string | null
+  photoUrl: string | null
   pending: 'login' | 'logout' | 'restore' | null
   retry: boolean
   message: string
 }
 
-const empty = { email: null, pending: null, retry: false, message: '' }
+const empty = { email: null, provider: null, displayName: null, photoUrl: null, pending: null, retry: false, message: '' }
 export const useAccount = create<Account>(() => empty)
 
 const messages: Record<string, string> = {
@@ -16,6 +26,7 @@ const messages: Record<string, string> = {
   auth_timeout: 'Sign-in timed out. Try again.',
   auth_cancelled: '',
   auth_expired: 'The request expired. Try again.',
+  auth_busy: 'There is already a saved session. Try reconnecting.',
   browser_failed: 'Could not open your browser.',
   credential_unavailable: 'Unlock your system credential store and retry.',
   auth_local_only: 'Signed out locally. The server could not be reached.',
@@ -31,18 +42,22 @@ export async function accountAction(action: 'restore' | 'login' | 'logout', all 
   try {
     const args = action === 'logout' ? { all }
       : action === 'login' ? { light: document.documentElement.dataset.theme === 'light' } : {}
-    const email = await invoke<string | null>('auth_' + action, args)
-    useAccount.setState({ ...empty, email: email || null })
+    const result = await invoke<Profile | string | null>('auth_' + action, args)
+    const profile = typeof result === 'string' ? { email: result } : result
+    useAccount.setState({
+      ...empty,
+      email: profile?.email || null,
+      provider: profile?.provider ?? null,
+      displayName: profile?.displayName || null,
+      photoUrl: profile?.photoUrl || null,
+    })
   } catch (error) {
     const code = String(error)
-    if (action === 'restore' && code === 'auth_not_configured') {
-      useAccount.setState(empty)
-      return
-    }
     if (code === 'auth_local_only') useAccount.setState(empty)
     useAccount.setState({
       pending: null,
-      retry: action === 'restore' || code === 'auth_busy',
+      retry: (action === 'restore' && code !== 'auth_not_configured') || code === 'auth_busy'
+        || (action === 'logout' && code !== 'auth_local_only'),
       message: messages[code] ?? 'Could not reach sign-in. Please try again.',
     })
   }
@@ -54,7 +69,6 @@ export function cancelLogin() {
 
 export function observeAccount() {
   if (!isTauri()) return
-  void accountAction('restore')
   function renew() {
     const { email, retry } = useAccount.getState()
     if (email || retry) void accountAction('restore')
