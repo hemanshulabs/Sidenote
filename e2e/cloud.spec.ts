@@ -12,7 +12,7 @@ test('Groq requires consent, uses all saved keys in order and falls back locally
     const rejected: Record<string, number[]> = {
       'SQL?': [],
       'How does a compiler work?': [1],
-      'Other?': [1, 3, 5],
+      'Explain database transactions?': [1, 3, 5],
     }
     const attempts: string[] = []
     window.addEventListener('next-question', event => {
@@ -110,11 +110,14 @@ test('Groq requires consent, uses all saved keys in order and falls back locally
   for (const [next, answer, tried] of [
     ['SQL?', 'Suggestion for SQL?', 'SQL?#1'],
     ['How does a compiler work?', 'A compiler translates source code into a target language.', 'SQL?#1,How does a compiler work?#1,How does a compiler work?#3'],
-    ['Other?', 'Local suggestion.', 'SQL?#1,How does a compiler work?#1,How does a compiler work?#3,Other?#1,Other?#3,Other?#5'],
+    ['Explain database transactions?', 'Local suggestion.', 'SQL?#1,How does a compiler work?#1,How does a compiler work?#3,Explain database transactions?#1,Explain database transactions?#3,Explain database transactions?#5'],
+    ['How does a compiler work?', 'A compiler translates source code into a target language.', 'SQL?#1,How does a compiler work?#1,How does a compiler work?#3,Explain database transactions?#1,Explain database transactions?#3,Explain database transactions?#5'],
+    ['Explain database transactions?', 'Local suggestion.', 'SQL?#1,How does a compiler work?#1,How does a compiler work?#3,Explain database transactions?#1,Explain database transactions?#3,Explain database transactions?#5'],
   ] as const) {
     await page.evaluate(value => window.dispatchEvent(new CustomEvent('next-question', { detail: value })), next)
     await expect(page.getByText(answer)).toBeVisible()
     await expect(page.locator('html')).toHaveAttribute('data-cloud-attempts', tried)
+    if (answer === 'Local suggestion.') await expect(page.locator('.overlay-ai-status')).toHaveText('Local draft')
   }
   await expect(page.locator('html')).toHaveAttribute('data-cloud-calls', '4')
 })

@@ -127,8 +127,14 @@ export function useLocalAnswer(meeting: Context, question: string, enabled: bool
       finish(text, true)
     }
     // Resolve before paint, without scheduling a timer or crossing IPC.
-    const hit = cloud ? (lastCloud.current?.input === input ? lastCloud.current.text : undefined) : turn.replay ?? cache.get(key)
-    if (hit) return finish(hit)
+    if (cloud && lastCloud.current?.input === input) return finish(lastCloud.current.text)
+    // Reuse a valid local fallback before retrying the provider. The session
+    // cache expires and is cleared on meeting, capture or provider changes.
+    const hit = cloud ? cache.get(key) : turn.replay ?? cache.get(key)
+    if (hit) {
+      cloud = false
+      return finish(hit)
+    }
     const timer = window.setTimeout(() => void run().catch(() => {
       if (active) setResult({ request, text: '', phase: 'fallback', cloud })
       active = false
