@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { parsePublicKey, parseSignature } from './minisign.mjs'
+import { parsePublicKey, parseSignature, parseTauriSignature } from './minisign.mjs'
 
 const signed = Buffer.alloc(74, 7).toString('base64')
 const globalSignature = Buffer.alloc(64, 9).toString('base64')
@@ -17,6 +17,14 @@ test('parses the two payload lines and the trusted comment', () => {
     trusted: 'timestamp:1700000000\tversion:0.5.1',
     globalSignature: Buffer.alloc(64, 9),
   })
+})
+
+test('unwraps the full Tauri updater signature before parsing Minisign', () => {
+  const wrapped = Buffer.from(signatureText).toString('base64')
+  assert.deepEqual(parseTauriSignature(wrapped + '\n'), parseSignature(signatureText))
+  assert.throws(() => parseTauriSignature(signatureText), /Malformed Tauri/)
+  assert.throws(() => parseTauriSignature(wrapped + '!'), /Malformed Tauri/)
+  assert.throws(() => parseTauriSignature(Buffer.from('invalid').toString('base64')), /Malformed Minisign/)
 })
 
 test('accepts CRLF files and a missing final newline', () => {

@@ -12,9 +12,9 @@ test('automatic check, deliberate installation, recovery and Groq setup link', a
         invoke: async (cmd: string, args: { version?: string }) => {
           if (cmd === 'auth_restore') return 'demo@example.invalid'
           if (cmd === 'workspace_load') return { meetings: [], preferences: null }
-          if (cmd === 'runtime_info') return { platform: 'windows', version: '0.6.0', audioCapture: false }
+          if (cmd === 'runtime_info') return { platform: 'windows', version: '0.6.1', audioCapture: false }
           if (cmd === 'open_release') document.documentElement.dataset.release = args.version
-          if (cmd === 'check_update') return { published: '2026-12-28T12:00:00Z', available: true, latest: '0.6.1', configured: true }
+          if (cmd === 'check_update') return { published: '2026-12-28T12:00:00Z', available: true, latest: '0.6.2', configured: true }
           if (cmd === 'install_update') {
             document.documentElement.dataset.install = args.version
             throw Error('synthetic')
@@ -29,7 +29,7 @@ test('automatic check, deliberate installation, recovery and Groq setup link', a
   })
   await page.goto('/')
   const button = (name: string) => page.getByRole('button', { name, exact: true })
-  await expect(page.getByText('What’s new in v0.6.0', { exact: true })).toBeVisible()
+  await expect(page.getByText('What’s new in v0.6.1', { exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Sign in with Google or GitHub' })).toBeVisible()
   await page.getByRole('tab', { name: 'Slide 2 of 4: Guided first launch' }).click()
   await expect(page.getByText(/Existing workspaces skip setup/)).toBeVisible()
@@ -38,18 +38,18 @@ test('automatic check, deliberate installation, recovery and Groq setup link', a
   await page.getByRole('tab', { name: 'Slide 4 of 4: Smoother workspace controls' }).click()
   await expect(page.getByRole('heading', { name: 'Smoother workspace controls' })).toBeVisible()
   await page.getByRole('button', { name: 'Get started' }).click()
-  expect(await page.evaluate(() => localStorage.getItem('sidenote.whatsNewSeen'))).toBe('0.6.0')
-  await expect(button('Update to v0.6.1')).toBeVisible()
+  expect(await page.evaluate(() => localStorage.getItem('sidenote.whatsNewSeen'))).toBe('0.6.1')
+  await expect(button('Update to v0.6.2')).toBeVisible()
   await button('Notifications').click()
-  await expect(page.getByText('Sidenote v0.6.1')).toBeVisible()
+  await expect(page.getByText('Sidenote v0.6.2')).toBeVisible()
   await expect(page.locator('time')).toHaveAttribute('datetime', '2026-12-28T12:00:00Z')
   await button('Release notes').click()
-  await expect(page.locator('html')).toHaveAttribute('data-release', '0.6.1')
+  await expect(page.locator('html')).toHaveAttribute('data-release', '0.6.2')
   await button('Review update').click()
-  await expect(page.getByText(/Windows.*v0.6.0/)).toBeVisible()
+  await expect(page.getByText(/Windows.*v0.6.1/)).toBeVisible()
   await expect(page.locator('html')).not.toHaveAttribute('data-install')
   await button('Update and restart').click()
-  await expect(page.locator('html')).toHaveAttribute('data-install', '0.6.1')
+  await expect(page.locator('html')).toHaveAttribute('data-install', '0.6.2')
   await expect(page.getByText(/Update failed/)).toBeVisible()
   await page.keyboard.press('Escape')
   await page.getByRole('link', { name: 'Sponsor' }).click()

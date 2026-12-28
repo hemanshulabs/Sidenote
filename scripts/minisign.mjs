@@ -11,7 +11,15 @@ export function parsePublicKey(value) {
   return decode(payload)
 }
 
-/** A `.sig` file has an untrusted comment, the signature, a trusted comment and the global signature. */
+/** Tauri wraps the complete four-line Minisign file in Base64 for its updater. */
+export function parseTauriSignature(value) {
+  const wrapped = value.trim()
+  const bytes = decode(wrapped)
+  if (!wrapped || bytes.toString('base64') !== wrapped) throw Error('Malformed Tauri signature')
+  return parseSignature(bytes.toString('utf8'))
+}
+
+/** Raw Minisign text has two comments and two signature payloads. */
 export function parseSignature(text) {
   const lines = text.trim().split(/\r?\n/)
   const [untrusted, signed, trusted, globalSignature] = lines
