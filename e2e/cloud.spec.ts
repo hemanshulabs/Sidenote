@@ -12,7 +12,7 @@ test('Groq requires consent, uses all saved keys in order and falls back locally
     const rejected: Record<string, number[]> = {
       'SQL?': [],
       'How does a compiler work?': [1],
-      'Explain database transactions?': [1, 3, 5],
+      'How does a parser work?': [1, 3, 5],
     }
     const attempts: string[] = []
     window.addEventListener('next-question', event => {
@@ -110,9 +110,9 @@ test('Groq requires consent, uses all saved keys in order and falls back locally
   for (const [next, answer, tried] of [
     ['SQL?', 'Suggestion for SQL?', 'SQL?#1'],
     ['How does a compiler work?', 'A compiler translates source code into a target language.', 'SQL?#1,How does a compiler work?#1,How does a compiler work?#3'],
-    ['Explain database transactions?', 'Local suggestion.', 'SQL?#1,How does a compiler work?#1,How does a compiler work?#3,Explain database transactions?#1,Explain database transactions?#3,Explain database transactions?#5'],
-    ['How does a compiler work?', 'A compiler translates source code into a target language.', 'SQL?#1,How does a compiler work?#1,How does a compiler work?#3,Explain database transactions?#1,Explain database transactions?#3,Explain database transactions?#5'],
-    ['Explain database transactions?', 'Local suggestion.', 'SQL?#1,How does a compiler work?#1,How does a compiler work?#3,Explain database transactions?#1,Explain database transactions?#3,Explain database transactions?#5'],
+    ['How does a parser work?', 'Local suggestion.', 'SQL?#1,How does a compiler work?#1,How does a compiler work?#3,How does a parser work?#1,How does a parser work?#3,How does a parser work?#5'],
+    ['How does a compiler work?', 'A compiler translates source code into a target language.', 'SQL?#1,How does a compiler work?#1,How does a compiler work?#3,How does a parser work?#1,How does a parser work?#3,How does a parser work?#5'],
+    ['How does a parser work?', 'Local suggestion.', 'SQL?#1,How does a compiler work?#1,How does a compiler work?#3,How does a parser work?#1,How does a parser work?#3,How does a parser work?#5'],
   ] as const) {
     await page.evaluate(value => window.dispatchEvent(new CustomEvent('next-question', { detail: value })), next)
     await expect(page.getByText(answer)).toBeVisible()
