@@ -27,13 +27,13 @@ export const docArticles: DocArticle[] = [
     category: 'Setup',
     readTime: '3 min read',
     appliesTo: 'Windows 11 x64',
-    updatedLabel: 'v0.6.0 docs',
+    updatedLabel: 'v0.6.1 docs',
     image: '/notes-1.png',
     title: 'How local models install and stay offline',
     summary:
       'Sidenote downloads pinned Whisper.cpp, Silero VAD, and Qwen 2.5 0.5B packages once (~570 MB) and runs inference on your device.',
     lead:
-      'On Windows, speech recognition, question detection and local answer drafting run on your device. Sidenote v0.6.0 requires a connection for desktop sign-in and session renewal. Local models need no API key.',
+      'On Windows, speech recognition, question detection and local answer drafting run on your device. Sidenote v0.6.1 requires a connection for desktop sign-in and session renewal. Local models need no API key.',
     sourceLabel: 'View README quick start',
     sourceUrl: `${repoUrl}#quick-start-users`,
     sections: [

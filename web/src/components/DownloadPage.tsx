@@ -45,7 +45,7 @@ export function DownloadPage({ release, failed, retry, theme = 'dark' }: ReturnT
           Download Sidenote
         </h1>
         <p className="mt-2.5 text-[14.5px] text-muted">
-          Windows, macOS &amp; Linux · Google or GitHub sign-in from v0.6.0
+          Windows, macOS &amp; Linux · Google or GitHub sign-in from v0.6.1
         </p>
 
         {selected === null ? (

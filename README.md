@@ -2,7 +2,7 @@
 
 Sidenote is an open-source, local-first desktop assistant for mock interviews and permitted live interviews where everyone agrees to transcription and AI assistance is allowed. It listens only to playback from a selected meeting window, detects spoken English questions locally, matches context from your prepared resume brief, and shows short draft answers in an adjustable desktop overlay.
 
-**Desktop v0.6.0** · [Published releases](https://github.com/hemanshulabs/Sidenote/releases). Native WASAPI audio capture, DPAPI workspace encryption, Windows Credential Manager key storage, and local Whisper.cpp/llama.cpp model setup target Windows 11 x64. macOS (`.dmg`) and Linux (`.deb`, `.AppImage`) support meeting preparation. Live client compatibility and receiver-side screen-sharing checks remain open.
+**Desktop v0.6.1** · [Published releases](https://github.com/hemanshulabs/Sidenote/releases). Native WASAPI audio capture, DPAPI workspace encryption, Windows Credential Manager key storage, and local Whisper.cpp/llama.cpp model setup target Windows 11 x64. macOS (`.dmg`) and Linux (`.deb`, `.AppImage`) support meeting preparation. Live client compatibility and receiver-side screen-sharing checks remain open.
 
 **Upgrading from v0.5.1?** The desktop now requires Google or GitHub sign-in. Select **Log in**, approve the request in your default browser, and return to Sidenote. Your first sign-in creates an account. Local processing still works without a Cloud AI key. Startup and session renewal require access to the sign-in service.
 
@@ -24,9 +24,9 @@ Download the latest installer from [Releases](https://github.com/hemanshulabs/Si
 
 - **Windows 11 x64 (`.exe` NSIS installer):** Unsigned installer, so Windows SmartScreen may show an unknown-publisher prompt. Verify the SHA-256 hash against the matching `.sha256` file from the same release before running setup:
   ```powershell
-  Get-FileHash -Algorithm SHA256 -LiteralPath ".\Sidenote_0.6.0_x64-setup.exe"
+  Get-FileHash -Algorithm SHA256 -LiteralPath ".\Sidenote_0.6.1_x64-setup.exe"
   ```
-  In v0.6.0, sign in to open the workspace. On a new Windows installation, review the system checks and select **Install models** to download the speech and answer packages (~570 MB). Review the consent step before opening Sidenote. Existing workspaces skip setup and can retry missing packages in the app. Setup never starts audio or approves cloud processing. Installs from `v0.4.0+` check GitHub for updates and upgrade in-app after confirmation.
+  In v0.6.1, sign in to open the workspace. On a new Windows installation, review the system checks and select **Install models** to download the speech and answer packages (~570 MB). Review the consent step before opening Sidenote. Existing workspaces skip setup and can retry missing packages in the app. Setup never starts audio or approves cloud processing. Installs from `v0.4.0+` check GitHub for updates and upgrade in-app after confirmation.
 - **macOS (`.dmg` Apple Silicon / Intel) & Linux (`.deb` / `.AppImage`):** Open the disk image on macOS and drag Sidenote to Applications, or install `.deb` / mark `.AppImage` executable on Linux. Native audio capture and local model setup currently require Windows.
 
 ## Privacy & safe operation

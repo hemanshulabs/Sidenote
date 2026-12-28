@@ -44,7 +44,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (!file) throw Error('Usage: node scripts/release-notes.mjs <notes-file>')
   const current = process.env.GITHUB_REF_NAME
   if (!current) throw Error('GITHUB_REF_NAME is required')
-  const tags = execFileSync('git', ['tag', '--list'], { encoding: 'utf8' }).split(/\r?\n/)
+  // A tagged build may never have reached users. Only published releases are upgrade sources.
+  const tags = execFileSync('gh', [
+    'api', 'repos/{owner}/{repo}/releases', '--paginate', '--jq',
+    '.[] | select(.draft == false and .prerelease == false and .published_at != null) | .tag_name',
+  ], { encoding: 'utf8', timeout: 60_000 }).split(/\r?\n/)
   const previous = previousStable(tags, current)
   writeFileSync(file, fillNotes(readFileSync(file, 'utf8'), previous))
   console.log(previous ? `Release notes: upgrading from ${previous}` : 'Release notes: no previous stable tag')

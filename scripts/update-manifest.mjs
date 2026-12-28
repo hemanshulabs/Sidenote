@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { createHash, createPublicKey, verify } from 'node:crypto'
-import { parsePublicKey, parseSignature } from './minisign.mjs'
+import { parsePublicKey, parseTauriSignature } from './minisign.mjs'
 
 const tag = process.env.GITHUB_REF_NAME
 if (!/^v\d+\.\d+\.\d+$/.test(tag)) throw Error('Expected a stable version tag')
@@ -8,7 +8,7 @@ const version = tag.slice(1)
 const file = 'Sidenote_' + version + '_x64-setup.exe'
 const signature = readFileSync(file + '.sig', 'utf8').trim()
 const pub = parsePublicKey(process.env.SIDENOTE_UPDATER_PUBLIC_KEY)
-const { signed: packet, trusted, globalSignature } = parseSignature(signature)
+const { signed: packet, trusted, globalSignature } = parseTauriSignature(signature)
 if (pub.length !== 42 || packet.length !== 74 || !pub.subarray(2, 10).equals(packet.subarray(2, 10)) ||
     !trusted.split('\t').includes('version:' + version)) throw Error('Updater key or version mismatch')
 const key = createPublicKey({
