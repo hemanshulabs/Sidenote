@@ -108,6 +108,11 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/wait-for-release.mjs
+          sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v4
         with:
           name: macos-x86_64-apple-darwin
