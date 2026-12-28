@@ -495,10 +495,6 @@ export function App() {
                     <span className="font-medium tabular-nums text-[var(--accent-text)]">
                       {updates.release.tag}
                     </span>
-                    <span aria-hidden="true" className="h-3 w-px shrink-0 bg-[var(--border-strong)]" />
-                    <span className="truncate font-normal text-muted transition-colors group-hover:text-foreground">
-                      Local-first overlay controls, Windows model setup &amp; multi-OS installers
-                    </span>
                     <span className="inline-flex shrink-0 items-center gap-1 font-medium text-foreground">
                       <span>Release notes</span>
                       <ArrowRight size={12.5} className="transition-transform duration-150 group-hover:translate-x-0.5" />
