@@ -1,0 +1,11 @@
+version: 2
+updates:
+  # Workflows pin actions to commit SHAs; this keeps the SHAs and version comments current.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns:
+          - '*'
