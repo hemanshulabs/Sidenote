@@ -38,6 +38,7 @@ crash-reports/
 *.db-*
 *.sqlite3*
 *.md
+!/docs/DESKTOP.md
 assets/refrence-image
 
 # Local build output and editor state
