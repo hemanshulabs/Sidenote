@@ -199,6 +199,7 @@ export function Tooltip({
       <span
         ref={triggerRef}
         className={fullWidth ? 'flex w-full shrink-0' : 'inline-flex shrink-0'}
+        aria-describedby={mounted && !disabled ? id : undefined}
         onMouseEnter={() => show(false)}
         onMouseLeave={() => hide(false)}
         onFocusCapture={event => {
